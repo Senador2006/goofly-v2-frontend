@@ -1,13 +1,13 @@
 (() => {
   const destinations = {
     Maldivas: [
-      ['Ilha de Kuramathi','lugares/kuramathi.jpg'],['Malé','lugares/male.jpg'],['Hulhumalé','lugares/hulhumale.jpg']
+      ['Ilha de Kuramathi','lugares/kuramathi.webp'],['Malé','lugares/male.webp'],['Hulhumalé','lugares/hulhumale.webp']
     ],
     Paris: [
-      ['Torre Eiffel','paris.jpg'],['Arco do Triunfo','lugares/arco.jpg'],['Jardim de Luxemburgo','lugares/luxemburgo.jpg']
+      ['Torre Eiffel','paris-960.webp'],['Arco do Triunfo','lugares/arco.webp'],['Jardim de Luxemburgo','lugares/luxemburgo.webp']
     ],
     Bali: [
-      ['Templo Ulun Danu Beratan','bali.jpg'],['Tanah Lot','lugares/tanah-lot.jpg'],['Templo de Uluwatu','lugares/uluwatu.jpg']
+      ['Templo Ulun Danu Beratan','bali-960.webp'],['Tanah Lot','lugares/tanah-lot.webp'],['Templo de Uluwatu','lugares/uluwatu.webp']
     ]
   };
   const $ = s => document.querySelector(s);
@@ -95,7 +95,7 @@
     $('.flight-card').dataset.stage=String(stage);
     const pass=$('.journey-pass');pass.style.setProperty('--progress',stage/3);pass.dataset.stage=stage;
     $('.pass-status').textContent=labels[stage];$('.pass-city').textContent=city;$('.pass-pref').textContent=pref;$('.pass-pref').hidden=stage===0;
-    $('#travel-photo').src='assets/'+city.toLowerCase()+'.jpg';$('#travel-photo').alt=city;
+    $('#travel-photo').src='assets/'+city.toLowerCase()+'-960.webp';$('#travel-photo').alt=city;
     deck.hidden=stage!==2||done;pass.hidden=!deck.hidden || stage===3;
     if(!deck.hidden){
       const [name,file]=places[votes.length];
