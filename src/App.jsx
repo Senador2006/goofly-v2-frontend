@@ -10,7 +10,7 @@ import { AdminRoute } from './components/AdminRoute'
 import { LoadingSpinner } from './components/common/LoadingSpinner'
 import { RouteErrorBoundary } from './components/common/ErrorBoundary'
 
-const Landing = lazy(() => import('./pages/Landing'))
+import Landing from './pages/Landing'
 const Dashboard = lazy(() =>
   import('./pages/Dashboard').then((m) => ({ default: m.Dashboard }))
 )
@@ -127,26 +127,8 @@ function PublicRoute({ children }) {
 }
 
 export function LandingOrRedirect() {
-  const { isRegistered, loading } = useAuth()
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
-        <LoadingSpinner />
-      </div>
-    )
-  }
-  if (isRegistered) {
-    return <Navigate to="/dashboard" replace />
-  }
-  return (
-    <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-white">
-        <LoadingSpinner />
-      </div>
-    }>
-      <Landing />
-    </Suspense>
-  )
+  const { isRegistered } = useAuth()
+  return isRegistered ? <Navigate to="/dashboard" replace /> : <Landing />
 }
 
 export function CatchAllRedirect() {
@@ -156,6 +138,14 @@ export function CatchAllRedirect() {
 }
 
 export default function App() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    const fonts = document.getElementById('app-fonts')
+    if (pathname !== '/' && fonts?.content.childElementCount) {
+      document.head.append(fonts.content)
+    }
+  }, [pathname])
+
   return (
     <Suspense fallback={<RouteFallback />}>
       <Routes>
