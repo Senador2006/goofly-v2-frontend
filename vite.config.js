@@ -12,7 +12,15 @@ function publicHome() {
       handler(html) {
         const landing = readFileSync(new URL('./public/pagina-inicial/index.html', import.meta.url), 'utf8')
         const assets = landing.match(/<(?:link|script)\b[^>]*(?:href|src)="(?:assets\/|[^"/]+\.(?:js|css))[^"]*"[^>]*>(?:<\/script>)?/g)
-        const head = assets.join('\n').replace(/(href|src)="/g, '$1="/pagina-inicial/')
+        const head = assets.map(tag => {
+          const stylesheet = tag.match(/rel="stylesheet" href="([^"?]+)/)
+          if (stylesheet) {
+            const file = new URL('./public/pagina-inicial/' + stylesheet[1], import.meta.url)
+            const css = readFileSync(file, 'utf8').replaceAll('url("assets/', 'url("/pagina-inicial/assets/')
+            return '<style>' + css + '</style>'
+          }
+          return tag.replace(/(href|src)="/g, '$1="/pagina-inicial/')
+        }).join('\n')
         const body = landing.split('<body>')[1].split('</body>')[0]
           .replace(/assets\//g, '/pagina-inicial/assets/')
           .replace('href="creditos.html"', 'href="/pagina-inicial/creditos.html"')
