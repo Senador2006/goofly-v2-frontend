@@ -49,3 +49,17 @@ window.addEventListener('blur', resetPilot);
 scrollPilot.addEventListener('change', resetPilot);
 reduced.addEventListener('change', resetPilot);
 dialog.addEventListener('close',()=>{pilot.focus({preventScroll:true});});
+
+ // Small screens and reduced-motion visitors use the layered pilot artwork.
+ if (matchMedia('(min-width: 661px) and (prefers-reduced-motion: no-preference)').matches) {
+   window.addEventListener('load', () => {
+     const library = document.createElement('script');
+     library.src = 'assets/three.min.js';
+     library.onload = () => {
+       const model = document.createElement('script');
+       model.src = 'piloto-3d.js?v=piloto-mobile';
+       document.head.appendChild(model);
+     };
+     document.head.appendChild(library);
+   }, { once: true });
+ }
