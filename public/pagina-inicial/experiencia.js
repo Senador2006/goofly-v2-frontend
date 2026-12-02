@@ -95,7 +95,7 @@
     $('.flight-card').dataset.stage=String(stage);
     const pass=$('.journey-pass');pass.style.setProperty('--progress',stage/3);pass.dataset.stage=stage;
     $('.pass-status').textContent=labels[stage];$('.pass-city').textContent=city;$('.pass-pref').textContent=pref;$('.pass-pref').hidden=stage===0;
-    $('#travel-photo').src='/pagina-inicial/assets/'+city.toLowerCase()+'-960.webp';$('#travel-photo').alt=city;
+    $('#travel-photo').src='/pagina-inicial/assets/'+city.toLowerCase()+(matchMedia('(max-width: 660px)').matches?'-640.webp':'-960.webp');$('#travel-photo').alt=city;
     deck.hidden=stage!==2||done;pass.hidden=!deck.hidden || stage===3;
     if(!deck.hidden){
       const [name,file]=places[votes.length];

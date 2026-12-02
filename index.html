@@ -48,6 +48,29 @@
       }
     </script>
     <!-- public-home-head -->
+    <script>
+      // Queue campaign events immediately. Let the first home image paint before
+      // third-party libraries compete for bandwidth on a cold mobile visit.
+      window.loadCampaignScript = function (load) {
+        if (location.pathname !== '/') return load();
+        let started = false;
+        function start() {
+          if (started) return;
+          started = true;
+          load();
+        }
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) start();
+        }, { once: true });
+        window.addEventListener('pagehide', start, { once: true });
+        document.addEventListener('DOMContentLoaded', () => {
+          const hero = document.querySelector('.scene.on');
+          if (hero) hero.decode().then(() => requestAnimationFrame(() => requestAnimationFrame(start)), start);
+          else start();
+        }, { once: true });
+        setTimeout(start, 2500);
+      };
+    </script>
     <!-- Google Analytics 4 (gtag.js): ID vem de VITE_GA_MEASUREMENT_ID no build. Vazio = não carrega. -->
     <script>
       (function () {
@@ -62,7 +85,7 @@
         var s = document.createElement('script');
         s.async = true;
         s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(measurementId);
-        document.head.appendChild(s);
+        window.loadCampaignScript(() => document.head.appendChild(s));
       })();
     </script>
     <!-- Meta Pixel: o ID vem de VITE_META_PIXEL_ID no build. Vazio = não carrega. -->
@@ -77,7 +100,7 @@
         if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
         n.queue=[];t=b.createElement(e);t.async=!0;t.dataset.metaPixel='1';
         t.src=v;s=b.getElementsByTagName(e)[0];
-        s.parentNode.insertBefore(t,s)}(window, document,'script',
+        window.loadCampaignScript(() => s.parentNode.insertBefore(t,s))}(window, document,'script',
         'https://connect.facebook.net/en_US/fbevents.js');
         fbq('init', pixelId);
         fbq('track', 'PageView');
