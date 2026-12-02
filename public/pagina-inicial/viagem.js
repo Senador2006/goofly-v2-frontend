@@ -54,10 +54,10 @@ dialog.addEventListener('close',()=>{pilot.focus({preventScroll:true});});
  if (matchMedia('(min-width: 661px) and (prefers-reduced-motion: no-preference)').matches) {
    window.addEventListener('load', () => {
      const library = document.createElement('script');
-     library.src = 'assets/three.min.js';
+     library.src = '/pagina-inicial/assets/three.min.js';
      library.onload = () => {
        const model = document.createElement('script');
-       model.src = 'piloto-3d.js?v=piloto-mobile';
+       model.src = '/pagina-inicial/piloto-3d.js?v=piloto-mobile';
        document.head.appendChild(model);
      };
      document.head.appendChild(library);

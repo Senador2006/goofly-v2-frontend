@@ -1,5 +1,34 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import { readFileSync } from 'node:fs'
+
+// Render serves the same entry document for public and application routes.
+// Keep the landing markup in one source and materialize it only on the home URL.
+function publicHome() {
+  return {
+    name: 'public-home',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        const landing = readFileSync(new URL('./public/pagina-inicial/index.html', import.meta.url), 'utf8')
+        const assets = landing.match(/<(?:link|script)\b[^>]*(?:href|src)="(?:assets\/|[^"/]+\.(?:js|css))[^"]*"[^>]*>(?:<\/script>)?/g)
+        const head = assets.join('\n').replace(/(href|src)="/g, '$1="/pagina-inicial/')
+        const body = landing.split('<body>')[1].split('</body>')[0]
+          .replace(/assets\//g, '/pagina-inicial/assets/')
+          .replace('href="creditos.html"', 'href="/pagina-inicial/creditos.html"')
+        // Parser-inserted styles and deferred scripts retain their normal load order.
+        const headLiteral = JSON.stringify(head).replace(/</g, '\\u003c')
+        return html.replace('<!-- public-home-head -->',
+          () => '<script>if(location.pathname === "/") document.write(' + headLiteral + ')</script>')
+          .replace('<!-- public-home-body -->', () =>
+            '<template id="home-markup">' + body + '</template>' +
+            '<script>const homeTemplate=document.getElementById("home-markup");' +
+            'if(location.pathname === "/") homeTemplate.replaceWith(homeTemplate.content);' +
+            'else homeTemplate.remove()</script>')
+      },
+    },
+  }
+}
 
 const FRONTEND_ALLOWED_HOSTS = [
   'goofly-v2-frontend.onrender.com',
@@ -21,7 +50,7 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    plugins: [react()],
+    plugins: [react(), publicHome()],
     server: {
       port: 5173,
       host: true,
