@@ -11,7 +11,7 @@
   const canvas = renderer.domElement;
   canvas.setAttribute('aria-hidden','true');
   renderer.setClearColor(0,0);
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
   const scene = new T.Scene();
@@ -53,13 +53,13 @@
   function mesh(parent,geometry,material,x=0,y=0,z=0){
     const m=new T.Mesh(geometry,material);m.position.set(x,y,z);parent.add(m);return m;
   }
-  const ballGeo=new T.SphereGeometry(1,40,28);
+  const ballGeo=new T.SphereGeometry(1,28,20);
   function oval(parent,x,y,z,rx,ry,rz,material){
     const m=mesh(parent,ballGeo,material,x,y,z);m.scale.set(rx,ry,rz);return m;
   }
   function link(parent,a,b,r1,r2,material){
     const start=new T.Vector3(...a),end=new T.Vector3(...b),v=end.clone().sub(start);
-    const m=mesh(parent,new T.CylinderGeometry(r2,r1,v.length(),32),material);
+    const m=mesh(parent,new T.CylinderGeometry(r2,r1,v.length(),20),material);
     m.position.copy(start).lerp(end,.5);
     m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return m;
   }
@@ -67,7 +67,7 @@
     return mesh(parent,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),24,radius,8,false),material);
   }
   function ringProfile(parent,profile,mat,x,y,z,depth=1){
-    const geo=new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),64);
+    const geo=new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),48);
     const m=mesh(parent,geo,mat,x,y,z);m.scale.z=depth;return m;
   }
   function casing(parent,x,y,z,w,h,d,exp,mat){
@@ -165,6 +165,8 @@
   let blinkAt=3.65;
   function draw(now){
     frame=0;if(!visible || document.hidden || paused)return;
+    // Keep the continuous idle animation light while preserving pointer tracking.
+    if (last && now - last < 1000 / 30 - 1) { requestDraw(); return; }
     const dt=last?Math.min((now-last)/1000,.05):0;last=now;elapsed+=dt;
     const calm=reducedMotion.matches;
     const ease=(current,target,speed)=>current+(target-current)*(-Math.expm1(-speed*dt));
