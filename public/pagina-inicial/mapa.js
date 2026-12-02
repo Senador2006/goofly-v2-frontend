@@ -12,7 +12,7 @@
     }
     byId('map-day').textContent = label;
     byId('map-heading').textContent = circuit.title;
-    byId('route-image').src = 'assets/mapas/' + circuit.id + '.svg';
+    byId('route-image').src = '/pagina-inicial/assets/mapas/' + circuit.id + '.svg';
     byId('route-image').alt = 'Mapa de ' + circuit.title + ' com quatro pinos na ordem das paradas da tabela.';
     byId('map-key').textContent = circuit.routed ? 'Percurso a pé' : 'Ligação esquemática entre paradas';
     table.caption.textContent = label + ' · ' + circuit.title;

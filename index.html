@@ -82,6 +82,7 @@
         fbq('track', 'PageView');
       })();
     </script>
+  <!-- public-home-head -->
   </head>
   <body>
     <!-- noscript no body: Vite/parse5 recusa <img> dentro de <noscript> no <head> -->
@@ -89,7 +90,8 @@
       src="https://www.facebook.com/tr?id=%VITE_META_PIXEL_ID%&ev=PageView&noscript=1"
       alt=""
     /></noscript>
+    <!-- public-home-body -->
     <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <script type="module" src="/src/entry.js"></script>
   </body>
 </html>
