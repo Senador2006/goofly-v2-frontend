@@ -212,6 +212,7 @@ function GooglePlaceAutocompleteDesktop({
   onDraftChange,
   onBlur,
   onResolved,
+  onUnavailable,
   includedRegionCodes,
   includedPrimaryTypes,
   resultKind = 'city',
@@ -224,6 +225,8 @@ function GooglePlaceAutocompleteDesktop({
   const wrapRef = useRef(/** @type {HTMLDivElement | null} */ (null))
   const acRef = useRef(/** @type {google.maps.places.PlaceAutocompleteElement | null} */ (null))
   const syncingRef = useRef(false)
+  const onUnavailableRef = useRef(onUnavailable)
+  onUnavailableRef.current = onUnavailable
   const onResolvedRef = useRef(onResolved)
   const onDraftRef = useRef(onDraftChange)
   const onBlurRef = useRef(onBlur)
@@ -261,6 +264,13 @@ function GooglePlaceAutocompleteDesktop({
     /** @type {google.maps.places.PlaceAutocompleteElement | null} */
     let ac = null
 
+    const onError = () => {
+      if (!cancelled) {
+        onDraftRef.current?.(ac?.value || latestPropsRef.current.value)
+        onUnavailableRef.current?.()
+      }
+    }
+
     /** @param {Event} evt */
     const onSelect = async (evt) => {
       try {
@@ -295,7 +305,7 @@ function GooglePlaceAutocompleteDesktop({
           syncingRef.current = false
         })
       } catch {
-        /* degradação: formulário manual */
+        if (!cancelled) onUnavailableRef.current?.()
       }
     }
 
@@ -340,6 +350,7 @@ function GooglePlaceAutocompleteDesktop({
           syncingRef.current = false
         })
 
+        ac.addEventListener('gmp-error', onError)
         ac.addEventListener('gmp-select', onSelect)
         ac.addEventListener('input', onInputInternal)
         ac.addEventListener('blur', onBlurInternal)
@@ -350,12 +361,14 @@ function GooglePlaceAutocompleteDesktop({
       } catch {
         if (!cancelled && wrapRef.current) wrapRef.current.replaceChildren()
         acRef.current = null
+        if (!cancelled) onUnavailableRef.current?.()
       }
     })()
 
     return () => {
       cancelled = true
       if (ac) {
+        ac.removeEventListener('gmp-error', onError)
         ac.removeEventListener('gmp-select', onSelect)
         ac.removeEventListener('input', onInputInternal)
         ac.removeEventListener('blur', onBlurInternal)
@@ -425,6 +438,7 @@ function GooglePlaceAutocompleteMobile({
   onDraftChange,
   onBlur,
   onResolved,
+  onUnavailable,
   includedRegionCodes,
   includedPrimaryTypes,
   resultKind = 'city',
@@ -454,6 +468,8 @@ function GooglePlaceAutocompleteMobile({
   )
   const [popoverStyle, setPopoverStyle] = useState(/** @type {Record<string, string | number>} */ ({}))
 
+  const onUnavailableRef = useRef(onUnavailable)
+  onUnavailableRef.current = onUnavailable
   const onResolvedRef = useRef(onResolved)
   const onDraftRef = useRef(onDraftChange)
   const onBlurRef = useRef(onBlur)
@@ -473,7 +489,7 @@ function GooglePlaceAutocompleteMobile({
           (await ensurePlacesLibrary())
         if (!cancelled) placesModRef.current = mod
       } catch {
-        /* sem chave / falha de carga */
+        if (!cancelled) onUnavailableRef.current?.()
       }
     })()
     return () => {
@@ -597,6 +613,7 @@ function GooglePlaceAutocompleteMobile({
       setActiveIndex(next.length > 0 ? 0 : -1)
     } catch {
       if (requestId !== requestIdRef.current) return
+      onUnavailableRef.current?.()
       setItems([])
       setOpen(false)
       setActiveIndex(-1)
@@ -643,7 +660,7 @@ function GooglePlaceAutocompleteMobile({
       if (composed) onDraftRef.current?.(composed)
       onResolvedRef.current?.(patch)
     } catch {
-      /* degradação */
+      onUnavailableRef.current?.()
     } finally {
       refreshSessionToken()
     }

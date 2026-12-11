@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   getGoogleMapsKeyStatus,
   probeGoogleMapsPlaces,
@@ -11,16 +11,19 @@ export function useGoogleMapsProbe() {
     let cancelled = false
     ;(async () => {
       const status = await probeGoogleMapsPlaces()
-      if (!cancelled) setMapsStatus(status)
+      if (!cancelled) setMapsStatus(previous => previous === 'request_failed' ? previous : status)
     })()
     return () => {
       cancelled = true
     }
   }, [])
 
+  const reportMapsFailure = useCallback(() => setMapsStatus('request_failed'), [])
+
   return {
+    reportMapsFailure,
     mapsStatus,
     mapsReady: mapsStatus === 'ready',
-    mapsUnavailable: mapsStatus === 'missing_key' || mapsStatus === 'load_failed',
+    mapsUnavailable: mapsStatus === 'missing_key' || mapsStatus === 'load_failed' || mapsStatus === 'request_failed',
   }
 }

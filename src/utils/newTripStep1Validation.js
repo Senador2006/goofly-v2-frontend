@@ -16,7 +16,7 @@ function where(dests, index) {
 
 /**
  * Erros do passo 1 (Destinos), na ordem de exibição.
- * Coordenadas são obrigatórias (BE `coalesceCoordinates`) — B15.
+ * No modo manual a API resolve coordenadas antes de criar a viagem.
  * @param {unknown} destinations
  * @param {{ requirePlaceSelection?: boolean, mapsUnavailable?: boolean }} [options]
  * @returns {StepError[]}
@@ -25,15 +25,6 @@ export function collectStep1Errors(destinations, { requirePlaceSelection = true,
   const dests = Array.isArray(destinations) ? destinations : []
   /** @type {StepError[]} */
   const errors = []
-
-  if (mapsUnavailable) {
-    errors.push({
-      code: 'maps_unavailable',
-      message:
-        'O Google Maps não está disponível neste ambiente. Configure VITE_GOOGLE_MAPS_API_KEY e recarregue a página para escolher destinos no autocomplete.',
-      field: 'destinations',
-    })
-  }
 
   if (dests.length === 0) {
     errors.push({

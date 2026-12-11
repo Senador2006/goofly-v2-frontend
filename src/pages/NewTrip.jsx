@@ -68,6 +68,7 @@ export function NewTrip() {
             errors={wizard.errors}
             mapsReady={maps.mapsReady}
             mapsUnavailable={maps.mapsUnavailable}
+            onMapsFailure={maps.reportMapsFailure}
             mapsStatus={maps.mapsStatus}
             loading={createTrip.loading}
             todayIso={wizard.todayIso}
@@ -83,6 +84,8 @@ export function NewTrip() {
             formData={wizard.formData}
             loading={createTrip.loading}
             mapsReady={maps.mapsReady}
+            mapsUnavailable={maps.mapsUnavailable}
+            onMapsFailure={maps.reportMapsFailure}
             addAccommodation={wizard.addAccommodation}
             updateAccommodation={wizard.updateAccommodation}
             removeAccommodation={wizard.removeAccommodation}

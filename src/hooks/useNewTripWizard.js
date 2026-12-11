@@ -36,7 +36,7 @@ export function useNewTripWizard({ mapsReady, mapsUnavailable }) {
   const form = useNewTripForm({ showStepErrors, clearFormErrors, clearApiError })
   const { formData, formDataRef, setFormData } = form
   const step1Options = () => ({
-    requirePlaceSelection: true,
+    requirePlaceSelection: !mapsUnavailable,
     requireAccommodationCoordinates: mapsReady,
     mapsUnavailable,
   })

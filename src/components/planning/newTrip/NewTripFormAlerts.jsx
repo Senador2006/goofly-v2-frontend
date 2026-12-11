@@ -41,12 +41,8 @@ export function NewTripFormAlerts({
           className="mb-6 p-4 bg-amber-500/10 text-amber-900 dark:text-amber-100 rounded-xl text-sm leading-relaxed"
           role="alert"
         >
-          <p className="font-semibold mb-1">Google Maps indisponível</p>
-          <p>
-            {mapsStatus === 'missing_key'
-              ? 'A variável VITE_GOOGLE_MAPS_API_KEY não está configurada. Sem ela não é possível localizar destinos nem criar a viagem.'
-              : 'Não foi possível carregar a biblioteca Places do Google Maps. Verifique a chave, restrições de API e a rede; depois recarregue a página.'}
-          </p>
+          <p className="font-semibold mb-1">Busca automática indisponível</p>
+          <p>Você pode continuar: digite a cidade e o país manualmente. Vamos localizar o destino ao criar seu roteiro.</p>
         </div>
       )}
       {mapsStatus === 'checking' && step === 1 && (
