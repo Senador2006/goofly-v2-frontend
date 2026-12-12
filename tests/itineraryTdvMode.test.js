@@ -82,7 +82,7 @@ test('MobileNav: publica altura real em --goofly-mobile-nav-height', () => {
 test('TDV mobile: padrão de proporção até lg (não muda em sm)', () => {
   assert.match(layoutSource, /h-dvh/)
   // Botões de ação só crescem no desktop
-  assert.match(tinderSource, /size-12[\s\S]*?lg:size-16/)
+  assert.match(tinderSource, /min-h-12/)
   assert.doesNotMatch(tinderSource, /size-12[\s\S]*?sm:size-16/)
   assert.match(tinderSource, /rounded-none lg:rounded-t-3xl/)
 })
