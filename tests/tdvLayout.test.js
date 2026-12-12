@@ -17,7 +17,7 @@ const tdvSource = [tinderView, useTdvDeck, useTdvSwipe, tdvFreeCapPolicy, TdvPay
 test('TinderView: layout fixo sem scroll de página (card + barra de ações)', () => {
   assert.match(tinderView, /tdv-action-bar/)
   assert.match(tinderView, /overflow-hidden/)
-  assert.match(tinderView, /belowFoldContent/)
+  assert.match(tinderView, /Ver escolhidos/)
   assert.doesNotMatch(tinderView, /historyScrollContent/)
   assert.doesNotMatch(tinderView, /overscroll-y-contain/)
   // Root do TDV ativo não usa scroll de página
@@ -33,24 +33,13 @@ test('TinderView: card relativo à área disponível e finalize antes do histór
   assert.doesNotMatch(tinderView, /min\(calc\(100dvh-12rem\),400px\)/)
   assert.match(tinderView, /finalizePanel/)
   assert.match(tinderView, /tdv-action-bar/)
-  // Barra de ações fica na coluna do card (não atravessa a lateral)
-  assert.match(
-    tinderView,
-    /tdv-action-bar[\s\S]*?\{actionButtons\}[\s\S]*?<\/aside>/
-  )
-  const belowFoldBlock = tinderView.slice(
-    tinderView.indexOf('const belowFoldContent'),
-    tinderView.indexOf('if (loading && !showIntro)')
-  )
-  assert.match(belowFoldBlock, /\{finalizePanel\}[\s\S]*\{choicesPanel\}/)
+  assert.doesNotMatch(tinderView, /<aside/)
 })
 
-test('TinderView: lateral sem scroll de coluna', () => {
-  assert.match(tinderView, /aside className="[^"]*overflow-hidden/)
-  assert.doesNotMatch(
-    tinderView,
-    /aside className="[^"]*overflow-y-auto/
-  )
+test('TinderView: escolhas ficam em painel sob demanda', () => {
+  assert.match(tinderView, /mobilePanelOpen/)
+  assert.match(tinderView, /role="dialog"/)
+  assert.doesNotMatch(tinderView, /<aside/)
 })
 
 test('TinderView: sem badge de dia nem botão próximo dia', () => {

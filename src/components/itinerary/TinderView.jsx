@@ -1,99 +1,24 @@
-import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '../common/Icon'
 import { Button } from '../common/Button'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { EmptyState } from '../common/EmptyState'
-import { getPlaceCoverImageUrl, getPlaceVideoUrls } from '../../utils/placeImages'
+import { getPlaceCoverImageUrl } from '../../utils/placeImages'
 import { getTdvPlaceId } from '../../utils/tdvLikeEntry'
 import { useT } from '../../i18n'
 import { PlaceCardGallery } from './PlaceCardGallery'
 import { TdvPaywall } from './TdvPaywall'
-import { useTdvActionGuide } from '../../hooks/useTdvActionGuide'
 import { useTdvDeck } from '../../hooks/useTdvDeck'
 import { useTdvSwipe } from '../../hooks/useTdvSwipe'
-import { TdvActionCoach } from './TdvActionCoach'
-import { TdvIntroScreen } from './TdvIntroScreen'
 
 function getPlaceId(p) {
   return getTdvPlaceId(p)
 }
 
-function videoLinkLabel(url) {
-  try {
-    const u = new URL(url)
-    const host = u.hostname.replace(/^www\./, '')
-    if (host.includes('instagram.com')) return 'Instagram'
-    if (host.includes('youtube.com') || host.includes('youtu.be')) return 'YouTube'
-    if (host.includes('tiktok.com')) return 'TikTok'
-    if (host.includes('vimeo.com')) return 'Vimeo'
-    return host
-  } catch {
-    return 'Link'
-  }
-}
-
-function tdvIntroStorageKey(tripId) {
-  return `goofly:tdv-intro:${tripId}`
-}
-
-function tdvModifyIntroStorageKey(tripId) {
-  return `goofly:tdv-modify-intro:${tripId}`
-}
-
-function readIntroAcknowledged(tripId) {
-  if (!tripId || typeof sessionStorage === 'undefined') return false
-  try {
-    return sessionStorage.getItem(tdvIntroStorageKey(tripId)) === '1'
-  } catch {
-    return false
-  }
-}
-
-function writeIntroAcknowledged(tripId) {
-  if (!tripId || typeof sessionStorage === 'undefined') return
-  try {
-    sessionStorage.setItem(tdvIntroStorageKey(tripId), '1')
-  } catch {
-    /* ignore quota / private mode */
-  }
-}
-
-function readModifyIntroAcknowledged(tripId) {
-  if (!tripId || typeof sessionStorage === 'undefined') return false
-  try {
-    return sessionStorage.getItem(tdvModifyIntroStorageKey(tripId)) === '1'
-  } catch {
-    return false
-  }
-}
-
-function writeModifyIntroAcknowledged(tripId) {
-  if (!tripId || typeof sessionStorage === 'undefined') return
-  try {
-    sessionStorage.setItem(tdvModifyIntroStorageKey(tripId), '1')
-  } catch {
-    /* ignore */
-  }
-}
-
-function ActionHint({ show, fading, className, children }) {
-  if (!show) return null
-  return (
-    <span
-      aria-hidden
-      className={`pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-[10px] font-semibold leading-none motion-safe:transition-opacity motion-safe:duration-300 lg:text-[11px] ${
-        fading ? 'opacity-0' : 'opacity-100'
-      } ${className}`}
-    >
-      {children}
-    </span>
-  )
-}
-
 /**
  * TDV — layout fixo sem scroll de página: card relativo à viewport + barra inferior
- * com undo / dislike / like / finalizar. Histórico na lateral (lg+) ou sheet (mobile).
+ * com escolhas principais e painel de escolhidos aberto sob demanda.
  *
  * @param {'planning' | 'postUnlock'} [tdvMode]
  */
@@ -111,9 +36,6 @@ export function TinderView({
 }) {
   const t = useT()
   const isPostUnlock = tdvMode === 'postUnlock'
-  const [introAcknowledged, setIntroAcknowledged] = useState(() =>
-    isPostUnlock ? readModifyIntroAcknowledged(tripId) : readIntroAcknowledged(tripId),
-  )
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false)
   const [sheetDragY, setSheetDragY] = useState(0)
   const [sheetDragging, setSheetDragging] = useState(false)
@@ -146,7 +68,6 @@ export function TinderView({
     dislikedPlaces,
     setDislikedPlaces,
     loading,
-    introReady,
     error,
     setError,
     placesSource,
@@ -167,20 +88,6 @@ export function TinderView({
   })
 
   const currentPlace = places[currentIndex]
-  const placeVideoLinks = useMemo(
-    () => (currentPlace ? getPlaceVideoUrls(currentPlace) : []),
-    [currentPlace]
-  )
-
-  const {
-    coachSeen,
-    reducedMotion,
-    finishCoach,
-    recordChoice,
-    hintsFading,
-    hintsDismissed,
-  } = useTdvActionGuide(tripId)
-
   const {
     swipeFeedback,
     undoStack,
@@ -205,25 +112,14 @@ export function TinderView({
     setDeckUnavailable,
     sessionDeckBaselineRef,
     consumedSinceSessionRef,
-    onChoice: recordChoice,
   })
   replaceUndoStackBridgeRef.current = replaceUndoStack
 
   const dislikeBtnRef = useRef(null)
   const likeBtnRef = useRef(null)
   const finalizeBtnRef = useRef(null)
-  const coachAnchors = useMemo(
-    () => ({
-      dislike: dislikeBtnRef,
-      like: likeBtnRef,
-      finalize: finalizeBtnRef,
-    }),
-    [],
-  )
   const tdvRootRef = useRef(null)
-  const showIntro = !introAcknowledged && (loading || introReady)
-  const showCoach = showIntro && !coachSeen && !reducedMotion && !finalizingTdv
-  const showActionLabels = !showCoach && !hintsDismissed
+
 
   const SHEET_DISMISS_PX = 88
   const SHEET_DISMISS_MS = 340
@@ -277,6 +173,20 @@ export function TinderView({
       }
     }
   }, [mobilePanelOpen])
+
+  useEffect(() => {
+    if (!mobilePanelOpen) return undefined
+    const previousFocus = document.activeElement
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') { event.preventDefault(); closeMobilePanel() }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    sheetPanelRef.current?.querySelector('button')?.focus()
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      previousFocus?.focus?.()
+    }
+  }, [mobilePanelOpen, closeMobilePanel])
 
   const onSheetHeaderPointerDown = (e) => {
     if (sheetDismissingRef.current) return
@@ -334,16 +244,6 @@ export function TinderView({
     endSheetHeaderDrag(e, { cancelled: true })
   }
 
-  const lastTripIdRef = useRef(null)
-  useEffect(() => {
-    if (lastTripIdRef.current !== tripId) {
-      lastTripIdRef.current = tripId
-      setIntroAcknowledged(
-        isPostUnlock ? readModifyIntroAcknowledged(tripId) : readIntroAcknowledged(tripId),
-      )
-    }
-  }, [tripId, isPostUnlock])
-
   useEffect(() => {
     if (!freeCapReached) setFreeCapLockWarnOpen(false)
   }, [freeCapReached])
@@ -387,28 +287,6 @@ export function TinderView({
         ? t('tdv.likes_one', { count: totalLikes })
         : t('tdv.likes_other', { count: totalLikes })}
     </span>
-  )
-
-  const historyTriggerButton = (
-    <button
-      type="button"
-      onClick={() => setMobilePanelOpen(true)}
-      className="group inline-flex items-center gap-1 rounded-full border border-white/35 bg-black/55 py-1 pl-2 pr-1.5 text-[10px] font-bold leading-none text-white shadow-[0_3px_10px_rgba(0,0,0,0.4)] backdrop-blur-md transition-all active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/80"
-      aria-label={t('tdv.history_section')}
-    >
-      <Icon
-        name="favorite"
-        className="text-xs text-primary"
-        style={{ fontVariationSettings: "'FILL' 1" }}
-      />
-      <span className="tabular-nums">{totalLikes}</span>
-      <span
-        className="flex size-4 items-center justify-center rounded-full bg-white/15 text-white/90 transition-colors group-active:bg-white/25"
-        aria-hidden
-      >
-        <Icon name="expand_more" className="text-sm leading-none" />
-      </span>
-    </button>
   )
 
   const renderChoicesPanel = (layout = 'sidebar') => {
@@ -494,7 +372,6 @@ export function TinderView({
     )
   }
 
-  const choicesPanel = renderChoicesPanel('sidebar')
 
   const requestGenerateFromTdv = useCallback(() => {
     onTdvSatisfied?.()
@@ -597,20 +474,7 @@ export function TinderView({
     </div>
   )
 
-  const belowFoldContent = (
-    <div
-      className={`flex h-full min-h-0 w-full flex-col gap-2.5 ${showIntro ? 'pointer-events-none opacity-60' : ''}`}
-      aria-hidden={showIntro || undefined}
-    >
-      <div className="mx-auto flex w-full max-w-xl shrink-0 justify-center lg:mx-0 lg:max-w-none lg:justify-start">
-        {likesChip}
-      </div>
-      {finalizePanel}
-      {choicesPanel}
-    </div>
-  )
-
-  if (loading && !showIntro) {
+  if (loading) {
     return (
       <div className="flex h-full min-h-0 flex-1 items-center justify-center overflow-hidden bg-[#f0f0ee] p-6 dark:bg-[#0e0e0e]" role="status" aria-live="polite">
         <LoadingSpinner />
@@ -618,7 +482,7 @@ export function TinderView({
     )
   }
 
-  if (error && !showIntro) {
+  if (error) {
     return (
       <div className="flex h-full min-h-0 flex-1 flex-col items-center justify-center overflow-hidden bg-[#f0f0ee] p-6 dark:bg-[#0e0e0e]">
         <div className="w-full max-w-md rounded-2xl border border-red-200/80 bg-red-50 p-4 text-center text-sm text-red-700 dark:border-red-400/20 dark:bg-red-500/10 dark:text-red-300" role="alert">
@@ -642,59 +506,17 @@ export function TinderView({
   const cardSurface =
     'h-full w-full min-h-0 rounded-none lg:rounded-t-3xl lg:rounded-b-none'
 
-  // Undo: neutro. Dislike: rejeição (vermelho). Like: afirmação (primary). Finalize: sucesso (verde).
-  const undoBtnClass =
-    'flex size-9 shrink-0 items-center justify-center rounded-full border border-zinc-200/90 bg-white text-zinc-500 shadow-sm active:scale-95 motion-safe:transition-[transform,colors,box-shadow] hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-800 dark:border-white/10 dark:bg-white/[0.06] dark:text-white/55 dark:hover:border-white/20 dark:hover:bg-white/[0.1] dark:hover:text-white lg:size-11 lg:shadow-md disabled:opacity-35 disabled:pointer-events-none'
-  const dislikeBtnClass =
-    'flex size-11 shrink-0 items-center justify-center rounded-full border border-red-200 bg-red-50 text-red-600 shadow-sm active:scale-95 motion-safe:transition-[transform,colors,box-shadow] hover:border-red-300 hover:bg-red-100 hover:text-red-700 dark:border-red-400/30 dark:bg-red-500/10 dark:text-red-400 dark:hover:border-red-400/45 dark:hover:bg-red-500/18 dark:hover:text-red-300 lg:size-14 lg:shadow-md disabled:opacity-45 disabled:pointer-events-none'
-  const likeBtnClass =
-    'flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-foreground shadow-primary-glow ring-2 ring-primary/20 active:scale-95 motion-safe:transition-[transform,box-shadow] hover:brightness-[1.03] dark:shadow-primary-glow-dark dark:ring-primary/25 lg:size-16 disabled:opacity-45 disabled:pointer-events-none'
-  const finalizeBtnClass =
-    'flex size-9 shrink-0 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 shadow-sm active:scale-95 motion-safe:transition-[transform,colors,box-shadow] hover:border-emerald-300 hover:bg-emerald-100 hover:text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-500/10 dark:text-emerald-400 dark:hover:border-emerald-400/45 dark:hover:bg-emerald-500/18 dark:hover:text-emerald-300 lg:size-11 lg:shadow-md disabled:opacity-35 disabled:pointer-events-none'
-
   const actionButtons = (
-    <>
-      <button
-        type="button"
-        onClick={handleUndo}
-        disabled={finalizingTdv || undoStack.length === 0}
-        className={undoBtnClass}
-        aria-label={t('tdv.undo_action')}
-        title={t('tdv.undo_action')}
-      >
-        <Icon name="undo" className="text-lg lg:text-2xl" />
-      </button>
-      <div className="relative shrink-0">
-        <button
-          ref={dislikeBtnRef}
-          type="button"
-          onClick={handleDislike}
-          disabled={finalizingTdv}
-          className={dislikeBtnClass}
-          aria-label="Descartar"
-        >
-          <Icon name="close" className="text-xl lg:text-3xl" />
-        </button>
-        <ActionHint show={showActionLabels} fading={hintsFading} className="text-red-600 dark:text-red-400">
-          {t('tdv.intro_pill_no')}
-        </ActionHint>
+    <div className="mx-auto grid w-full max-w-xl gap-3">
+      <div className="grid grid-cols-2 gap-3">
+        <button aria-label="Pular" ref={dislikeBtnRef} type="button" onClick={handleDislike} disabled={finalizingTdv || !currentPlace} className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-zinc-300 px-4 text-sm font-bold dark:border-white/20 disabled:opacity-40"><Icon name="close" />Pular</button>
+        <button aria-label="Quero conhecer" ref={likeBtnRef} type="button" onClick={handleLike} disabled={finalizingTdv || !currentPlace} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-bold text-black disabled:opacity-40"><Icon name="favorite" filled />Quero conhecer</button>
       </div>
-      <div className="relative shrink-0">
-        <button
-          ref={likeBtnRef}
-          type="button"
-          onClick={handleLike}
-          disabled={finalizingTdv}
-          className={likeBtnClass}
-          aria-label="Curtir"
-        >
-          <Icon name="favorite" className="text-2xl lg:text-4xl" style={{ fontVariationSettings: "'FILL' 1" }} />
-        </button>
-        <ActionHint show={showActionLabels} fading={hintsFading} className="text-[#5c4810] dark:text-primary">
-          {t('tdv.intro_pill_want')}
-        </ActionHint>
+      <div className="flex items-center justify-between gap-3 text-xs">
+        <button type="button" onClick={handleUndo} disabled={finalizingTdv || undoStack.length === 0} className="flex min-h-9 items-center gap-1 text-text-secondary disabled:opacity-35"><Icon name="undo" className="text-base" />Desfazer</button>
+        <button type="button" onClick={() => setMobilePanelOpen(true)} className="min-h-9 font-semibold">Ver escolhidos ({totalLikes})</button>
       </div>
-      <div className="relative shrink-0" ref={finalizeConfirmRef}>
+      <div className="relative" ref={finalizeConfirmRef}>
         {finalizeConfirmOpen ? (
           <div
             className="absolute bottom-[calc(100%+0.65rem)] right-0 z-[50] w-[min(17.5rem,calc(100vw-1.25rem))] rounded-2xl border border-border-light bg-white p-3 shadow-xl dark:border-white/[0.1] dark:bg-surface-dark lg:bottom-[calc(100%+1.5rem)] lg:left-1/2 lg:right-auto lg:w-[22.5rem] lg:-translate-x-1/2 lg:p-4 lg:shadow-2xl"
@@ -720,45 +542,11 @@ export function TinderView({
             />
           </div>
         ) : null}
-        <button
-          ref={finalizeBtnRef}
-          type="button"
-          onClick={() => {
-            setFinalizeConfirmOpen((open) => {
-              if (open) setBalloonLockWarnOpen(false)
-              return !open
-            })
-          }}
-          disabled={finalizingTdv}
-          className={`${finalizeBtnClass} ${
-            finalizeConfirmOpen ? 'ring-2 ring-emerald-500/40 dark:ring-emerald-400/40' : ''
-          }`}
-          aria-label={
-            isPostUnlock
-              ? t('tdv.modify_cta')
-              : finalizingTdv
-                ? t('tdv.finalize_generating')
-                : t('tdv.finalize_action')
-          }
-          aria-expanded={finalizeConfirmOpen}
-          aria-haspopup="dialog"
-          title={isPostUnlock ? t('tdv.modify_cta') : t('tdv.finalize_action')}
-        >
-          <Icon
-            name={finalizingTdv ? 'progress_activity' : isPostUnlock ? 'swap_horiz' : 'task_alt'}
-            className={`text-lg lg:text-2xl ${finalizingTdv ? 'animate-spin' : ''}`}
-            filled={!finalizingTdv}
-          />
+        <button ref={finalizeBtnRef} type="button" onClick={() => setFinalizeConfirmOpen(open => !open)} disabled={finalizingTdv} aria-expanded={finalizeConfirmOpen} aria-haspopup="dialog" className={`w-full min-h-11 rounded-full border px-4 text-sm font-bold disabled:opacity-40 ${totalLikes > 0 ? 'border-primary bg-primary text-black' : 'border-zinc-300 text-text-secondary dark:border-white/20'}`}>
+          {finalizingTdv ? t('tdv.finalize_generating') : isPostUnlock ? t('tdv.modify_cta') : 'Montar meu roteiro'}
         </button>
-        <ActionHint
-          show={showActionLabels}
-          fading={hintsFading}
-          className="text-emerald-700 dark:text-emerald-400"
-        >
-          {isPostUnlock ? t('tdv.modify_intro_pill') : t('tdv.intro_pill_generate')}
-        </ActionHint>
       </div>
-    </>
+    </div>
   )
 
   const placeCard = currentPlace ? (
@@ -786,62 +574,13 @@ export function TinderView({
         <PlaceCardGallery place={currentPlace} />
         <div className="pointer-events-none absolute inset-0 z-[10] bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
         <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-[40] px-3 pb-2 pt-5 text-white sm:px-5 sm:pb-3 sm:pt-10">
-          <div className="mb-0.5 flex gap-1 overflow-x-auto no-scrollbar sm:mb-1">
-            {(currentPlace.tags || currentPlace.categories || []).filter(Boolean).map((tag) => {
-              const label = typeof tag === 'string' ? tag : tag?.name || tag?.label || String(tag)
-              return (
-                <span
-                  key={label}
-                  className="whitespace-nowrap rounded-full border border-white/15 bg-white/15 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-white/95 backdrop-blur-md sm:px-2 sm:text-[9px]"
-                >
-                  {label}
-                </span>
-              )
-            })}
-          </div>
           <h2 className="mb-0.5 line-clamp-2 text-base font-extrabold leading-tight drop-shadow-md sm:text-2xl">
             {currentPlace.name}
           </h2>
-          <div className="mb-0.5 flex min-w-0 items-center gap-1 text-white/90">
-            <Icon name="location_on" className="shrink-0 text-xs sm:text-sm" />
-            <span className="truncate text-[11px] font-medium sm:text-xs">
-              {currentPlace.location ||
-                (currentPlace.city && currentPlace.country
-                  ? `${currentPlace.city}, ${currentPlace.country}`
-                  : currentPlace.city || currentPlace.country || 'Destino')}
-            </span>
-          </div>
-          <p className="line-clamp-2 text-[10px] leading-snug text-white/90 sm:text-sm">
+          <p className="line-clamp-2 text-sm leading-relaxed text-white/90">
             {currentPlace.description || currentPlace.aiReasoning || 'Descubra este lugar.'}
           </p>
-          {placeVideoLinks.length > 0 ? (
-            <div className="pointer-events-auto mt-1 border-t border-white/20 pt-1 sm:mt-1.5 sm:pt-1.5">
-              <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-                <p className="m-0 shrink-0 text-[9px] font-bold uppercase tracking-wider text-white/70 sm:text-[10px]">
-                  {t('tdv.video_links_heading')}
-                </p>
-                <ul className="m-0 flex min-w-0 list-none items-center gap-1 overflow-x-auto p-0 no-scrollbar sm:gap-1.5">
-                  {placeVideoLinks.map((href, i) => (
-                    <li key={`${href}-${i}`} className="shrink-0">
-                      <a
-                        href={href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex max-w-[8.5rem] items-center gap-0.5 rounded-full border border-white/30 bg-black/35 px-2 py-0.5 text-[9px] font-semibold text-white backdrop-blur-md transition-colors hover:border-white/45 hover:bg-black/50 sm:max-w-[11rem] sm:gap-1 sm:px-2.5 sm:py-1 sm:text-[11px]"
-                        aria-label={t('tdv.video_link_aria', { n: i + 1 })}
-                      >
-                        <Icon name="videocam" className="shrink-0 text-xs text-white/90 sm:text-sm" />
-                        <span className="min-w-0 truncate">
-                          {t('tdv.video_link_label', { n: i + 1, source: videoLinkLabel(href) })}
-                        </span>
-                        <Icon name="open_in_new" className="shrink-0 text-[9px] text-white/70 sm:text-[10px]" aria-hidden />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          ) : null}
+
         </div>
       </div>
     </div>
@@ -852,7 +591,7 @@ export function TinderView({
       ref={tdvRootRef}
       className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[#f0f0ee] dark:bg-[#0e0e0e]"
     >
-      {placesSource === 'mock' && !showIntro && (
+      {placesSource === 'mock' && (
         <div className="flex-shrink-0 border-b border-amber-400/30 bg-amber-50 px-3 py-1.5 dark:border-amber-500/20 dark:bg-amber-500/10 sm:px-4">
           <p className="mx-auto max-w-3xl text-center text-[11px] text-amber-900 dark:text-amber-200 sm:text-xs">
             {t('tdv.mock_banner')}
@@ -862,22 +601,10 @@ export function TinderView({
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* Coluna esquerda: card + barra — bloco contínuo, gutters mínimos e simétricos */}
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="relative mx-auto flex w-full max-w-3xl min-h-0 min-w-0 flex-1 flex-col">
           <div className="relative min-h-0 flex-1">
             <div className="absolute inset-0">
-              {showIntro ? (
-                <TdvIntroScreen
-                  loading={loading}
-                  ready={introReady}
-                  isPostUnlock={isPostUnlock}
-                  onStart={() => {
-                    if (showCoach) finishCoach()
-                    if (isPostUnlock) writeModifyIntroAcknowledged(tripId)
-                    else writeIntroAcknowledged(tripId)
-                    setIntroAcknowledged(true)
-                  }}
-                />
-              ) : currentPlace ? (
+              {currentPlace ? (
                 placeCard
               ) : freeCapReached && !isPostUnlock ? (
                 <TdvPaywall
@@ -947,7 +674,7 @@ export function TinderView({
 
           <div
             className={`tdv-action-bar relative z-[30] flex shrink-0 flex-col items-center border-t border-zinc-200/90 bg-white px-3 shadow-[0_-4px_16px_rgba(17,17,17,0.04)] dark:border-white/[0.07] dark:bg-[#141414] dark:shadow-[0_-6px_20px_rgba(0,0,0,0.35)] lg:px-5 ${
-              showActionLabels ? 'pt-2 pb-7 lg:pt-2.5 lg:pb-8' : 'py-2 lg:py-2.5'
+              'py-3'
             }`}
           >
             {undoNotice ? (
@@ -955,42 +682,18 @@ export function TinderView({
                 {undoNotice}
               </p>
             ) : null}
-            {/* Na intro os botões só ilustram o guia: sem lugar na tela, nada a curtir. */}
-            <div
-              className={`flex w-full max-w-md items-center justify-between px-1 lg:max-w-lg lg:px-3 ${
-                showIntro ? 'pointer-events-none' : ''
-              }`}
-              aria-hidden={showIntro || undefined}
-            >
-              {/* Legenda absoluta: o texto não altera a posição dos círculos. */}
+            <div className="flex w-full max-w-xl items-center px-1">
               {actionButtons}
             </div>
           </div>
 
-          {/* Mobile: histórico à direita; pontinhos ficam à esquerda (PlaceCardGallery) */}
-          {showIntro ? null : (
-            <div className="absolute right-3 top-3 z-[45] lg:hidden">{historyTriggerButton}</div>
-          )}
         </div>
-
-        {/* Lateral alinhada ao bloco do card — mesmo fundo, sem faixa morta na junção */}
-        <aside className="hidden min-h-0 w-[min(100%,16.5rem)] shrink-0 flex-col gap-2.5 overflow-hidden border-l border-zinc-200/80 bg-[#f7f7f5] px-2.5 py-2.5 dark:border-white/[0.07] dark:bg-[#121212] lg:flex xl:w-[17.5rem] xl:px-3">
-          {belowFoldContent}
-        </aside>
       </div>
-
-      <TdvActionCoach
-        active={showCoach}
-        isPostUnlock={isPostUnlock}
-        anchors={coachAnchors}
-        containerRef={tdvRootRef}
-        onFinish={finishCoach}
-      />
 
       {mobilePanelOpen
         ? createPortal(
             <div
-              className="fixed inset-0 z-[1200] lg:hidden"
+              className="fixed inset-0 z-[1200]"
               role="dialog"
               aria-modal="true"
               aria-label={t('tdv.history_section')}
@@ -1010,7 +713,7 @@ export function TinderView({
               />
               <div
                 ref={sheetPanelRef}
-                className="absolute inset-x-0 bottom-0 flex max-h-[min(90dvh,44rem)] flex-col rounded-t-2xl border border-border-light bg-background-light shadow-2xl will-change-transform dark:border-border-dark dark:bg-card-dark"
+                className="absolute inset-x-0 bottom-0 mx-auto max-w-xl flex max-h-[min(90dvh,44rem)] flex-col rounded-t-2xl border border-border-light bg-background-light shadow-2xl will-change-transform dark:border-border-dark dark:bg-card-dark"
                 style={{
                   transform: `translate3d(0, ${sheetDragY}px, 0)`,
                   transition:

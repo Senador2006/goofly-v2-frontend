@@ -30,6 +30,25 @@ export function ItineraryHeader({ view, modes, edit, actions, page }) {
     !edit.likeReplace.open &&
     Boolean(page.itinerary?.optimizer_meta)
 
+  if (modes.tdvUiActive) return (
+    <header className="relative z-50 shrink-0 border-b border-border-light bg-white px-4 py-3 dark:border-border-dark dark:bg-card-dark sm:px-6">
+      <div className="mx-auto flex max-w-3xl items-start justify-between gap-4">
+        <div><h1 className="text-xl font-bold tracking-tight dark:text-white">Tinder de viagem</h1>
+          <p className="mt-0.5 text-sm text-text-secondary">{page.destLabel}</p>
+          <p className="mt-1 text-xs text-text-secondary">Escolha os lugares que quer conhecer.</p>
+        </div>
+        <details className="relative shrink-0">
+          <summary className="cursor-pointer rounded-xl px-3 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">Opções</summary>
+          <div className="absolute right-0 top-full mt-2 grid w-56 gap-1 rounded-2xl border border-border-light bg-white p-2 shadow-xl dark:border-border-dark dark:bg-card-dark">
+            <button type="button" onClick={modes.handleModeTabRoteiro} disabled={page.finalizingTdv} className="rounded-lg px-3 py-2 text-left text-sm hover:bg-primary/15">Ver roteiro</button>
+            <button type="button" onClick={modes.handleModeTabDocumentos} disabled={page.finalizingTdv} className="rounded-lg px-3 py-2 text-left text-sm hover:bg-primary/15">Documentos{!modes.hasFullAccess ? ' · Plano completo' : ''}</button>
+            {modes.isPlanning && <button type="button" onClick={() => actions.setShowDeleteConfirm(true)} disabled={page.finalizingTdv} className="rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-500/10">Excluir viagem</button>}
+          </div>
+        </details>
+      </div>
+    </header>
+  )
+
   return (
     <header
       className={`relative flex-shrink-0 min-w-0 z-40 border-b border-border-light dark:border-border-dark bg-white/90 dark:bg-card-dark/95 backdrop-blur-md px-4 sm:px-6 ${
