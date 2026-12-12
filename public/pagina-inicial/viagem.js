@@ -50,16 +50,22 @@ scrollPilot.addEventListener('change', resetPilot);
 reduced.addEventListener('change', resetPilot);
 dialog.addEventListener('close',()=>{pilot.focus({preventScroll:true});});
 
- // Small screens and reduced-motion visitors use the layered pilot artwork.
- if (matchMedia('(min-width: 661px) and (prefers-reduced-motion: no-preference)').matches) {
-   window.addEventListener('load', () => {
-     const library = document.createElement('script');
-     library.src = '/pagina-inicial/assets/three.min.js';
-     library.onload = () => {
-       const model = document.createElement('script');
-       model.src = '/pagina-inicial/piloto-3d.js?v=interactive';
-       document.head.appendChild(model);
-     };
-     document.head.appendChild(library);
-   }, { once: true });
- }
+
+// Reserve the same space and reveal only the first completed 3D frame.
+{
+  pilotArt.classList.add('model-pending');
+  const fallback = () => pilotArt.classList.remove('model-pending');
+  const timer = setTimeout(fallback, 8000);
+  pilotArt.addEventListener('model-ready', () => clearTimeout(timer), {once:true});
+  const library = document.createElement('script');
+  library.src = '/pagina-inicial/assets/three.min.js';
+  library.fetchPriority = 'low';
+  library.onerror = fallback;
+  library.onload = () => {
+    const model = document.createElement('script');
+    model.src = '/pagina-inicial/piloto-3d.js?v=mobile-scroll';
+    model.onerror = fallback;
+    document.head.appendChild(model);
+  };
+  document.head.appendChild(library);
+}
