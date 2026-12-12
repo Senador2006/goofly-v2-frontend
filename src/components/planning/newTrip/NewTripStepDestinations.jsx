@@ -15,6 +15,7 @@ export function NewTripStepDestinations({
   mapsReady,
   mapsUnavailable,
   mapsStatus,
+  onMapsFailure,
   loading,
   todayIso,
   tripMaxDeparture,
@@ -57,7 +58,8 @@ export function NewTripStepDestinations({
                     value={dest.city}
                     placeholder="Ex.: Paris, Tóquio, Porto…"
                     disabled={loading}
-                    onDraftChange={(text) => updateDestination(i, { city: text })}
+                    onUnavailable={onMapsFailure}
+                    onDraftChange={(text) => updateDestination(i, { city: text, coordinates: null })}
                     onResolved={(patch) =>
                       updateDestination(i, {
                         ...(patch.city != null ? { city: patch.city } : {}),
@@ -71,13 +73,13 @@ export function NewTripStepDestinations({
                     type="text"
                     id={`planning-city-${dest.id}`}
                     value={dest.city}
-                    disabled
-                    readOnly
+                    disabled={loading || !mapsUnavailable}
+                    onChange={(e) => updateDestination(i, { city: e.target.value, coordinates: null })}
                     placeholder={mapsStatus === 'checking'
                       ? 'Aguardando Google Maps…'
-                      : 'Autocomplete indisponível — configure Maps'}
-                    aria-invalid={cityErr || mapsUnavailable ? 'true' : undefined}
-                    className={`${cityErr || mapsUnavailable ? fieldInputInvalidClass : fieldInputClass} opacity-70 cursor-not-allowed`}
+                      : 'Digite a cidade'}
+                    aria-invalid={cityErr ? 'true' : undefined}
+                    className={cityErr ? fieldInputInvalidClass : fieldInputClass}
                   />
                 )}
                 <FieldHint>{cityErr}</FieldHint>
@@ -87,7 +89,7 @@ export function NewTripStepDestinations({
                 <input
                   type="text"
                   value={dest.country}
-                  onChange={(e) => updateDestination(i, { country: e.target.value })}
+                  onChange={(e) => updateDestination(i, { country: e.target.value, coordinates: null })}
                   placeholder="Ex: França"
                   aria-invalid={countryErr ? 'true' : undefined}
                   className={countryErr ? fieldInputInvalidClass : fieldInputClass}

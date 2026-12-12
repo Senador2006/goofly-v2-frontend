@@ -32,6 +32,8 @@ export function AccommodationStayForm({
   disabled = false,
   fieldIdPrefix = 'acc',
   requirePlaceSuggestion = false,
+  mapsUnavailable = false,
+  onMapsFailure,
   compact = false,
   highlighted = false,
   entering = false,
@@ -121,12 +123,13 @@ export function AccommodationStayForm({
 
       <div>
         <label className={label}>Nome / Endereço</label>
-        {hasGoogleMapsApiKey() ? (
+        {hasGoogleMapsApiKey() && !mapsUnavailable ? (
           <>
             <GooglePlaceAutocompleteField
               key={`${fieldIdPrefix}-ac-${acc.id}`}
               id={`${fieldIdPrefix}-ac-${acc.id}`}
               resultKind="place"
+              onUnavailable={onMapsFailure}
               value={acc.name || acc.address || ''}
               placeholder="Ex.: Hotel Plaza Athénée"
               disabled={disabled}
@@ -170,6 +173,7 @@ export function AccommodationStayForm({
               onChange({
                 name: e.target.value,
                 address: e.target.value,
+                coordinates: null,
               })
             }
             placeholder="Ex: Hotel Plaza Athénée"
@@ -228,6 +232,8 @@ export function AccommodationDestinationGroup({
   disabled,
   fieldIdPrefix,
   requirePlaceSuggestion,
+  mapsUnavailable,
+  onMapsFailure,
   compact = false,
   addDisabled = false,
   addDisabledTitle,
@@ -390,6 +396,8 @@ export function AccommodationDestinationGroup({
             disabled={disabled}
             fieldIdPrefix={fieldIdPrefix}
             requirePlaceSuggestion={requirePlaceSuggestion}
+            mapsUnavailable={mapsUnavailable}
+            onMapsFailure={onMapsFailure}
             compact={compact}
             highlighted={isFocused}
             entering={enteringId != null && String(acc.id) === String(enteringId)}

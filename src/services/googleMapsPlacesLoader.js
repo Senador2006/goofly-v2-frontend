@@ -31,7 +31,10 @@ export function ensurePlacesLibrary() {
     })
     optionsInstalled = true
   }
-  placesPromise ??= importLibrary('places')
+  placesPromise ??= new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Places loading timeout')), 10000)
+    importLibrary('places').then(resolve, reject).finally(() => clearTimeout(timer))
+  })
   return placesPromise
 }
 

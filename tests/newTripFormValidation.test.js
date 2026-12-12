@@ -91,19 +91,16 @@ describe('newTripStep1Validation', () => {
     assert.ok(errors.some((e) => e.code === 'place_selection_required'))
   })
 
-  it('B15: mapsUnavailable bloqueia o passo 1 com mensagem clara', () => {
+  it('aceita entrada manual após falha, mantendo campos obrigatórios', () => {
     const today = todayIsoCalendarDate()
-    const dep = addCalendarDaysIso(today, 3)
-    const errors = collectStep1Errors(
-      [dest({ arrivalDate: today, departureDate: dep })],
-      { mapsUnavailable: true },
-    )
-    assert.ok(errors.some((e) => e.code === 'maps_unavailable'))
-    assert.match(
-      errors.find((e) => e.code === 'maps_unavailable').message,
-      /VITE_GOOGLE_MAPS_API_KEY/,
-    )
+    const manual = dest({ arrivalDate: today, departureDate: addCalendarDaysIso(today, 3), coordinates: undefined })
+    const options = { mapsUnavailable: true, requirePlaceSelection: false }
+    assert.deepEqual(collectStep1Errors([manual], options), [])
+    assert.ok(collectStep1Errors([{ ...manual, country: '' }], options).some(e => e.code === 'country_required'))
+    assert.ok(collectStep1Errors([{ ...manual, city: '' }], options).some(e => e.code === 'city_required'))
+    assert.ok(collectStep1Errors([{ ...manual, departureDate: today }], options).some(e => e.code === 'departure_after_arrival'))
   })
+
 })
 
 describe('collectStep3Errors', () => {

@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const readSrc = (rel) => readFileSync(join(root, rel), 'utf8')
 
-test('B15: NewTrip faz probe Maps no boot e exige coords', () => {
+test('NewTrip mantém autocomplete e libera manual somente após falha', () => {
   const newTrip = readSrc('src/pages/NewTrip.jsx')
   const probe = readSrc('src/hooks/useGoogleMapsProbe.js')
   const wizard = readSrc('src/hooks/useNewTripWizard.js')
@@ -19,11 +19,10 @@ test('B15: NewTrip faz probe Maps no boot e exige coords', () => {
   assert.match(loader, /probeGoogleMapsPlaces/)
   assert.match(probe, /probeGoogleMapsPlaces/)
   assert.match(newTrip, /useGoogleMapsProbe/)
-  assert.match(wizard, /requirePlaceSelection:\s*true/)
+  assert.match(wizard, /requirePlaceSelection:\s*!mapsUnavailable/)
   assert.match(wizard, /mapsUnavailable/)
-  assert.match(alerts, /Google Maps indisponível/)
-  assert.match(step1, /maps_unavailable/)
+  assert.match(alerts, /Busca automática indisponível/)
   assert.match(step1, /requirePlaceSelection = true/)
-  assert.match(destinations, /Autocomplete indisponível/)
-  assert.match(destinations, /disabled\s*\n\s*readOnly/)
+  assert.match(destinations, /disabled={loading \|\| !mapsUnavailable}/)
+  assert.match(destinations, /onUnavailable={onMapsFailure}/)
 })

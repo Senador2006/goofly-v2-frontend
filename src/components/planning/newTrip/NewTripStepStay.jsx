@@ -9,6 +9,8 @@ export function NewTripStepStay({
   formData,
   loading,
   mapsReady,
+  mapsUnavailable,
+  onMapsFailure,
   addAccommodation,
   updateAccommodation,
   removeAccommodation,
@@ -36,6 +38,8 @@ export function NewTripStepStay({
           disabled={loading}
           fieldIdPrefix="planning"
           requirePlaceSuggestion={mapsReady}
+          mapsUnavailable={mapsUnavailable}
+          onMapsFailure={onMapsFailure}
           onAdd={addAccommodation}
           onChange={updateAccommodation}
           onRemove={removeAccommodation}
