@@ -63,7 +63,7 @@ dialog.addEventListener('close',()=>{pilot.focus({preventScroll:true});});
   library.onerror = fallback;
   library.onload = () => {
     const model = document.createElement('script');
-    model.src = '/pagina-inicial/piloto-3d.js?v=mobile-scroll';
+    model.src = '/pagina-inicial/piloto-3d.js?v=mobile-light';
     model.onerror = fallback;
     document.head.appendChild(model);
   };

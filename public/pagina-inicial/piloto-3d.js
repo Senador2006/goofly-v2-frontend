@@ -1,4 +1,4 @@
-(() => {
+(async () => {
   const host = document.querySelector('.pilot .bot');
   const hero = document.querySelector('#hero');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -20,7 +20,11 @@
   camera.position.set(0,2.58,9);
   camera.lookAt(0,1.83,0);
 
+  // Yield before geometry/shader setup so input can be handled during startup.
+  const yieldTask = () => new Promise(resolve => setTimeout(resolve, 0));
+  await yieldTask();
   // A small virtual studio gives the visor, metal joints and gold trim distinct reflections.
+  if (!mobile) {
   const studio = new T.Scene();
   studio.background = new T.Color(0x535b60);
   function softbox(x,y,z,w,h,intensity) {
@@ -34,6 +38,7 @@
   const env = pmrem.fromScene(studio,.035);
   scene.environment = env.texture; pmrem.dispose();
   studio.traverse(o => {if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
+  }
   scene.add(new T.HemisphereLight(0xf2faff,0x797361,1.1));
   const key = new T.DirectionalLight(0xfff4de,2.5);
   key.position.set(-4,6,4);scene.add(key);
@@ -41,7 +46,9 @@
   rim.position.set(4,3,-3);scene.add(rim);
 
   function finish(color,metalness,roughness) {
-    return new T.MeshStandardMaterial({color,metalness,roughness});
+    return mobile
+      ? new T.MeshPhongMaterial({color,shininess:Math.round(18+(1-roughness)*65),specular:new T.Color(0x858585).multiplyScalar(.35+metalness*.5)})
+      : new T.MeshStandardMaterial({color,metalness,roughness});
   }
   const pearl=finish(0xf2f0e8,.44,.28), silver=finish(0xa4afb5,.8,.23);
   const carbon=finish(0x161c23,.48,.37), rubber=finish(0x15171a,.08,.63);
@@ -160,6 +167,7 @@
     oval(hand,side*-.12,.07*dir,.07,.059,.09,.053,rubber).rotation.z=side*.55;
   }
 
+  await yieldTask();
   host.append(canvas);
   let frame=0,visible=false,paused=false,last=0,elapsed=0;
   let yaw=0,pitch=0,gazeX=0,gazeY=0;
