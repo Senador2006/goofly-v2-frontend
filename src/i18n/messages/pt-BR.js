@@ -73,16 +73,16 @@ export default {
   },
 
   tdv: {
-    title: 'Tinder',
+    title: 'Tinder de viagem',
     likes_one: '{{count}} curtida',
     likes_other: '{{count}} curtidas',
-    history_section: 'Histórico',
+    history_section: 'Lugares escolhidos',
     video_links_heading: 'Vídeos',
     video_link_label: 'Vídeo {{n}} · {{source}}',
     video_link_aria: 'Abrir vídeo {{n}} em nova aba',
     undo_action: 'Desfazer última ação',
     undo_loading: 'Desfazendo...',
-    finalize_action: 'Finalizar e gerar roteiro',
+    finalize_action: 'Montar meu roteiro',
     finalize_cta: 'Estou satisfeito — gerar roteiro',
     finalize_generating: 'Gerando roteiro...',
     finalize_preparing_title: 'Seu roteiro está sendo preparado',
@@ -120,7 +120,7 @@ export default {
     intro_body:
       'Tinder de Viagem: Descubra seu estilo! Dê like nas experiências que você curte e deslike nas que não fazem seu estilo. Quando estiver satisfeito, dê um check ✓ e deixe a Goofly completar seu roteiro.',
     intro_understood: 'Entendido',
-    intro_title: 'É um Tinder de lugares',
+    intro_title: 'Tinder de viagem',
     intro_line: 'Um toque em cada lugar. O check monta o roteiro.',
     intro_start: 'Começar',
     intro_pill_no: 'Não',
