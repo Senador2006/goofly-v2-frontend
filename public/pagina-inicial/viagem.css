@@ -81,3 +81,6 @@
 
 
 .pilot .bot canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.pilot .bot.has-model img{visibility:hidden}
+
+/* Keep the reserved layout while WebGL prepares its first complete frame. */
+.pilot .bot.model-pending img{visibility:hidden}.pilot .bot canvas{opacity:0;transition:opacity .24s ease}.pilot .bot.has-model canvas{opacity:1}@media(prefers-reduced-motion:reduce){.pilot .bot canvas{transition:none}}

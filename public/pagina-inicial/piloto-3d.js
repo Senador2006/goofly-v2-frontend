@@ -4,14 +4,15 @@
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const T = window.THREE;
   if (!host || !T) return;
+  const mobile = matchMedia('(max-width: 660px), (pointer: coarse)').matches;
   let renderer;
   try {
-    renderer = new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
+    renderer = new T.WebGLRenderer({alpha:true,antialias:!mobile,powerPreference:'low-power'});
   } catch { return; }
   const canvas = renderer.domElement;
   canvas.setAttribute('aria-hidden','true');
   renderer.setClearColor(0,0);
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,mobile ? 1.25 : 1.5));
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
   const scene = new T.Scene();
@@ -53,7 +54,7 @@
   function mesh(parent,geometry,material,x=0,y=0,z=0){
     const m=new T.Mesh(geometry,material);m.position.set(x,y,z);parent.add(m);return m;
   }
-  const ballGeo=new T.SphereGeometry(1,28,20);
+  const ballGeo=new T.SphereGeometry(1,mobile?18:28,mobile?12:20);
   function oval(parent,x,y,z,rx,ry,rz,material){
     const m=mesh(parent,ballGeo,material,x,y,z);m.scale.set(rx,ry,rz);return m;
   }
@@ -67,7 +68,7 @@
     return mesh(parent,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),24,radius,8,false),material);
   }
   function ringProfile(parent,profile,mat,x,y,z,depth=1){
-    const geo=new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),48);
+    const geo=new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),mobile?28:48);
     const m=mesh(parent,geo,mat,x,y,z);m.scale.z=depth;return m;
   }
   function casing(parent,x,y,z,w,h,d,exp,mat){
@@ -166,7 +167,7 @@
   function draw(now){
     frame=0;if(!visible || document.hidden || paused)return;
     // Keep the continuous idle animation light while preserving pointer tracking.
-    if (last && now - last < 1000 / 30 - 1) { requestDraw(); return; }
+    if (last && now - last < 1000 / (mobile ? 24 : 30) - 1) { requestDraw(); return; }
     const dt=last?Math.min((now-last)/1000,.05):0;last=now;elapsed+=dt;
     const calm=reducedMotion.matches;
     const ease=(current,target,speed)=>current+(target-current)*(-Math.expm1(-speed*dt));
@@ -182,7 +183,11 @@
     if(age>.23)blinkAt=elapsed+3.3+Math.random()*2.4;
     eyes.forEach(e=>e.scale.y=.143*(1-.88*blink));
     renderer.render(scene,camera);
-    host.classList.add('has-model');
+    if (!host.classList.contains('has-model')) {
+      host.classList.add('has-model');
+      host.classList.remove('model-pending');
+      host.dispatchEvent(new Event('model-ready'));
+    }
     if(!calm)requestDraw();
   }
   function requestDraw(){if(!frame && visible && !document.hidden && !paused)frame=requestAnimationFrame(draw);}
