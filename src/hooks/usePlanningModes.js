@@ -115,6 +115,7 @@ export function usePlanningModes({
 
     const mq = window.matchMedia('(max-width: 1023px)')
     const sync = () => {
+      main.classList.toggle('tdv-focus', tdvUiActive)
       if (tdvUiActive && mq.matches) main.classList.add('tdv-mobile-lock')
       else main.classList.remove('tdv-mobile-lock')
     }
@@ -123,6 +124,7 @@ export function usePlanningModes({
     return () => {
       mq.removeEventListener('change', sync)
       main.classList.remove('tdv-mobile-lock')
+      main.classList.remove('tdv-focus')
     }
   }, [tdvUiActive])
 

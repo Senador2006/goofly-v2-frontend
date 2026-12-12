@@ -508,6 +508,7 @@ export function TinderView({
 
   const actionButtons = (
     <div className="mx-auto grid w-full max-w-xl gap-3">
+      <p className="text-center text-[11px] text-text-secondary lg:hidden">Deslize: esquerda para pular · direita para conhecer</p>
       <div className="grid grid-cols-2 gap-3">
         <button aria-label="Pular" ref={dislikeBtnRef} type="button" onClick={handleDislike} disabled={finalizingTdv || !currentPlace} className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-zinc-300 px-4 text-sm font-bold dark:border-white/20 disabled:opacity-40"><Icon name="close" />Pular</button>
         <button aria-label="Quero conhecer" ref={likeBtnRef} type="button" onClick={handleLike} disabled={finalizingTdv || !currentPlace} className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-bold text-black disabled:opacity-40"><Icon name="favorite" filled />Quero conhecer</button>
@@ -571,7 +572,7 @@ export function TinderView({
             : ''
         } ${swipeFeedback === 'dislike' ? 'opacity-[0.92] ring-4 ring-red-400/50 sm:translate-y-0.5 motion-reduce:translate-y-0' : ''}`}
       >
-        <PlaceCardGallery place={currentPlace} />
+        <PlaceCardGallery place={currentPlace} onSwipeLeft={handleDislike} onSwipeRight={handleLike} swipeDisabled={finalizingTdv} />
         <div className="pointer-events-none absolute inset-0 z-[10] bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
         <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-[40] px-3 pb-2 pt-5 text-white sm:px-5 sm:pb-3 sm:pt-10">
           <h2 className="mb-0.5 line-clamp-2 text-base font-extrabold leading-tight drop-shadow-md sm:text-2xl">

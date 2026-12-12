@@ -475,8 +475,9 @@ function ImageLightbox({ urls, index, onClose, onPrev, onNext }) {
  *
  * Camadas (irmãs do gradiente/texto no TinderView): imagem z-0, controles z-20.
  */
-export function PlaceCardGallery({ place, className = '', variant = 'full' }) {
+export function PlaceCardGallery({ place, className = '', variant = 'full', onSwipeLeft, onSwipeRight, swipeDisabled = false }) {
   const isCompact = variant === 'compact'
+  const choiceSwipe = !isCompact && Boolean(onSwipeLeft && onSwipeRight)
   const images = useMemo(
     () => (isCompact ? getRealPlaceImageUrls(place) : getPlaceImageUrls(place)),
     [place, isCompact]
@@ -584,6 +585,19 @@ export function PlaceCardGallery({ place, className = '', variant = 'full' }) {
     const adx = Math.abs(dx)
     const ady = Math.abs(dy)
 
+    if (choiceSwipe && !isDesktopViewport()) {
+      if (start.axis === 'x' && adx >= 90 && adx > ady * 1.3) {
+        e.stopPropagation()
+        e.preventDefault()
+        if (!swipeDisabled) {
+          if (dx > 0) onSwipeRight()
+          else onSwipeLeft()
+        }
+        return
+      }
+      // A short drag never opens a photo or silently changes it.
+      if (adx >= DRAG_START_PX || ady >= DRAG_START_PX) return
+    }
     if (hasMultiple && adx >= SWIPE_THRESHOLD_PX && adx >= ady) {
       // Desktop: sem swap por arraste — só setas / clique nas laterais.
       if (!isDesktopViewport()) {
@@ -638,7 +652,7 @@ export function PlaceCardGallery({ place, className = '', variant = 'full' }) {
   const onInteractPointerMove = (e) => {
     const start = dragPointerRef.current
     if (!start || start.pointerId !== e.pointerId) return
-    if (!hasMultiple || isDesktopViewport()) return
+    if ((!hasMultiple && !choiceSwipe) || isDesktopViewport() || (choiceSwipe && swipeDisabled)) return
     const dx = e.clientX - start.x
     const dy = e.clientY - start.y
     if (start.axis == null) {
@@ -730,6 +744,7 @@ export function PlaceCardGallery({ place, className = '', variant = 'full' }) {
         )}
       </div>
 
+      {choiceSwipe && Math.abs(dragOffsetPx) > 24 && <div className="pointer-events-none absolute inset-x-4 top-14 z-[40] lg:hidden" aria-hidden="true"><span className={`inline-block rounded-xl border-2 px-4 py-2 text-lg font-bold ${dragOffsetPx > 0 ? 'border-primary bg-black/70 text-primary' : 'border-white bg-black/70 text-white'}`}>{dragOffsetPx > 0 ? 'Quero conhecer' : 'Pular'}</span></div>}
       <div className="pointer-events-none absolute inset-0 z-[30] overflow-hidden rounded-[inherit]">
         {isCompact ? (
           <div
@@ -761,7 +776,9 @@ export function PlaceCardGallery({ place, className = '', variant = 'full' }) {
               role="button"
               tabIndex={0}
               aria-label={
-                hasMultiple
+                choiceSwipe
+                  ? 'Deslize para escolher ou pular; toque para ampliar a foto'
+                  : hasMultiple
                   ? 'Arraste para mudar de foto ou toque para ampliar'
                   : 'Ver foto em tamanho maior'
               }
