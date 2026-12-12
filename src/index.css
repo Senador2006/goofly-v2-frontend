@@ -1547,3 +1547,6 @@ body.roteiro-drag-active .roteiro-mobile-map-drag-suppressed {
     transition: none !important;
   }
 }
+
+/* Keep the itinerary chooser focused; navigation returns when leaving TDV. */
+.app-sidebar:has(~ main.tdv-focus) { display: none; }
