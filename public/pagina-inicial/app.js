@@ -67,8 +67,8 @@ document.addEventListener('keydown', event => {
 });
 
 
-const steps = [{"title":"Conheça a Goofly","description":"Neste tour, você vai ver como escolher lugares para visitar e organizá-los em um roteiro."},{"title":"Comece pelo seu destino","description":"Use <strong>Começar meu roteiro</strong> para abrir o planejador. Se já tem cadastro, selecione <strong>Já tenho conta</strong>."},{"title":"Escolha para onde ir","description":"Os cartões de Maldivas, Paris e Bali abrem o planejador da Goofly."},{"title":"Veja os recursos em movimento","description":"Escolha um recurso para ver como organizar visitas, filtrar dicas, conferir ingressos ou mudar uma rota."},{"title":"Entenda como planejar sua viagem","description":"Confira os quatro passos: destino, formulário, escolha dos lugares e roteiro com as rotas no mapa."},{"title":"Comece a planejar grátis","description":"As duas opções abrem o cadastro. Você pode explorar destinos ou começar pelo lugar que já escolheu."},{"title":"Leia os relatos de viagem","description":"Use as setas para ler os relatos sobre as viagens a Portugal, Nova York e Tailândia."},{"title":"Fale com a Goofly","description":"Tem alguma dúvida sobre o planejamento? Escreva para <strong>goofly.team@gmail.com</strong> ou ligue para <strong>(11) 99993-7400</strong>."}];
-const anchors = ['hero','hero','destinos','beneficios','como-funciona','planos','depoimentos','contato'];
+const steps = [{"title":"Conheça a Goofly","description":"Neste tour, você vai ver como escolher lugares para visitar e organizá-los em um roteiro."},{"title":"Comece pelo seu destino","description":"Use <strong>Começar meu roteiro</strong> para abrir o planejador. Se já tem cadastro, selecione <strong>Já tenho conta</strong>."},{"title":"Entenda como planejar sua viagem","description":"Confira os quatro passos: destino, formulário, escolha dos lugares e roteiro com as rotas no mapa."},{"title":"Veja os recursos em movimento","description":"Escolha um recurso para ver como organizar visitas, filtrar dicas, conferir ingressos ou mudar uma rota."},{"title":"Escolha para onde ir","description":"Os cartões de Maldivas, Paris e Bali abrem o planejador da Goofly."},{"title":"Comece a planejar grátis","description":"As duas opções abrem o cadastro. Você pode explorar destinos ou começar pelo lugar que já escolheu."},{"title":"Leia os relatos de viagem","description":"Use as setas para ler os relatos sobre as viagens a Portugal, Nova York e Tailândia."},{"title":"Fale com a Goofly","description":"Tem alguma dúvida sobre o planejamento? Escreva para <strong>goofly.team@gmail.com</strong> ou ligue para <strong>(11) 99993-7400</strong>."}];
+const anchors = ['hero','hero','como-funciona','beneficios','destinos','planos','depoimentos','contato'];
 const dialog = select('#tour');
 let step = 0;
 function showStep(index) {
@@ -77,7 +77,7 @@ function showStep(index) {
   select('#tour-title').textContent = steps[step].title;
   select('#tour-copy').innerHTML = steps[step].description;
   select('#back').disabled = step === 0;
-  select('#next').textContent = step === 0 ? 'Ver como funciona' : step === steps.length - 1 ? 'Criar conta grátis' : 'Próximo';
+  select('#next').textContent = step === 0 ? 'Ver como funciona' : step === steps.length - 1 ? 'Começar meu roteiro' : 'Próximo';
   document.getElementById(anchors[step]).scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'start'});
 }
 dialog.setAttribute('aria-labelledby','tour-title');
@@ -86,7 +86,7 @@ select('.close').onclick = () => dialog.close();
 select('#back').onclick = () => showStep(step - 1);
 select('#next').onclick = () => {
   if (step < steps.length - 1) showStep(step + 1);
-  else window.top.location.assign('/register');
+  else window.top.location.assign('/trips/new');
 };
 dialog.addEventListener('click', event => {
   if (event.target !== dialog) return;
