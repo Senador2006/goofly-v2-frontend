@@ -747,9 +747,13 @@ function CardBody({
               <div className="mt-4 rounded-xl bg-primary/8 dark:bg-primary/15 border border-primary/25 px-3 py-2.5">
                 <p className="text-[11px] font-bold uppercase tracking-wide text-primary mb-1.5 flex items-center gap-1">
                   <Icon name="confirmation_number" className="text-sm" aria-hidden />
-                  Onde comprar ingressos ou reservar
+                  Ingressos e reservas — confirme com o local
                 </p>
-                {ticket.hint ? (
+                {tripId ? (
+                  <p className="text-xs text-text-secondary leading-relaxed">
+                    Os links abaixo são sugestões de reserva. Confirme o site do estabelecimento, os valores e as condições antes de comprar.
+                  </p>
+                ) : ticket.hint ? (
                   <p className="text-xs text-text-secondary leading-relaxed">{ticket.hint}</p>
                 ) : ticket.required && ticket.links.length === 0 ? (
                   <p className="text-xs text-text-secondary leading-relaxed">
