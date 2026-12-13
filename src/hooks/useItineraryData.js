@@ -48,6 +48,7 @@ export function useItineraryData(tripId) {
   const itineraryActsSigRef = useRef('')
   /** Coalesce GET itinerary paralelos (unlock + tab + overlay). */
   const refetchInFlightRef = useRef(null)
+  const videoRecoveryPollRef = useRef({ tripId, count: 0 })
 
   const refetchItineraryImmediate = useCallback(
     async (options = {}) => {
@@ -78,7 +79,7 @@ export function useItineraryData(tripId) {
           return itineraryData
         } catch (err) {
           if (isRequestAbort(err)) return null
-          setItineraryError(itineraryLoadErrorMessage(err))
+          if (!options.silent) setItineraryError(itineraryLoadErrorMessage(err))
           return null
         }
       })()
@@ -102,6 +103,19 @@ export function useItineraryData(tripId) {
     if (refetchTimeoutRef.current) clearTimeout(refetchTimeoutRef.current)
     refetchTimeoutRef.current = setTimeout(refetchItineraryImmediate, 400)
   }, [tripId, refetchItineraryImmediate])
+
+  useEffect(() => {
+    if (videoRecoveryPollRef.current.tripId !== tripId) {
+      videoRecoveryPollRef.current = { tripId, count: 0 }
+    }
+    if (!itinerary?._videoRecoveryPending || videoRecoveryPollRef.current.count >= 6) return undefined
+    const timer = setTimeout(() => {
+      if (document.visibilityState === 'hidden') return
+      videoRecoveryPollRef.current.count += 1
+      void refetchItineraryImmediate({ silent: true })
+    }, 10000)
+    return () => clearTimeout(timer)
+  }, [tripId, itinerary, refetchItineraryImmediate])
 
   const retryItineraryLoad = useCallback(async () => {
     setItineraryError(null)
