@@ -175,11 +175,10 @@ describe('Fase 2 — Landing convergida ao frontend', () => {
 })
 
 describe('Fase 3 — SEO e arquivos públicos', () => {
-  it('robots.txt permite /, /login e /register', () => {
+  it('robots.txt permite páginas públicas e anuncia sitemap', () => {
     const robots = read('public/robots.txt')
-    assert.match(robots, /Allow: \/\$/)
-    assert.match(robots, /Allow: \/login/)
-    assert.match(robots, /Allow: \/register/)
+    assert.match(robots, /^Allow: \/$/m)
+    assert.match(robots, /Sitemap: https:\/\/www\.goofly\.com\.br\/sitemap.xml/)
   })
 
   it('robots.txt não indexa /discover nem /dashboard', () => {
@@ -192,15 +191,16 @@ describe('Fase 3 — SEO e arquivos públicos', () => {
   it('sitemap.xml lista apenas rotas públicas', () => {
     const sitemap = read('public/sitemap.xml')
     assert.match(sitemap, /<loc>https:\/\/www\.goofly\.com\.br\/<\/loc>/)
-    assert.match(sitemap, /<loc>https:\/\/www\.goofly\.com\.br\/login<\/loc>/)
-    assert.match(sitemap, /<loc>https:\/\/www\.goofly\.com\.br\/register<\/loc>/)
+    assert.match(sitemap, /\/roteiro-de-viagem\//)
+    assert.match(sitemap, /\/roteiro-paris-3-dias\//)
+    assert.doesNotMatch(sitemap, /\/(login|register)/)
     assert.doesNotMatch(sitemap, /discover/)
   })
 
   it('index.html traz meta description e canonical da landing', () => {
     const html = read('index.html')
-    assert.match(html, /Seu Roteiro Ideal/)
-    assert.match(html, /Planeje viagens personalizadas/)
+    assert.match(html, /Roteiro de viagem personalizado com IA/)
+    assert.match(html, /Monte um roteiro de viagem com IA/)
     assert.match(html, /rel="canonical"/)
     assert.match(html, /https:\/\/www\.goofly\.com\.br\//)
   })

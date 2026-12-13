@@ -1,15 +1,22 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { readFileSync } from 'node:fs'
+import process from 'node:process'
+import { seoPages } from './scripts/seo-pages.mjs'
 
 // Render serves the same entry document for public and application routes.
 // Keep the landing markup in one source and materialize it only on the home URL.
 function publicHome() {
+  let appHtml
   return {
     name: 'public-home',
     transformIndexHtml: {
       order: 'post',
       handler(html) {
+        appHtml = html.replace('<!-- public-home-head -->', '').replace('<!-- public-home-body -->', '')
+          .replace('content="index, follow"', 'content="noindex, follow"')
+          .replace(/<link rel="canonical"[^>]*>/, '')
+          .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, '')
         const landing = readFileSync(new URL('./public/pagina-inicial/index.html', import.meta.url), 'utf8')
         const assets = landing.match(/<(?:link|script)\b[^>]*(?:href|src)="(?:assets\/|[^"/]+\.(?:js|css))[^"]*"[^>]*>(?:<\/script>)?/g)
         const head = assets.map(tag => {
@@ -25,14 +32,18 @@ function publicHome() {
           .replace(/assets\//g, '/pagina-inicial/assets/')
           .replace('href="creditos.html"', 'href="/pagina-inicial/creditos.html"')
         // Parser-inserted styles and deferred scripts retain their normal load order.
-        const headLiteral = JSON.stringify(head).replace(/</g, '\\u003c')
         return html.replace('<!-- public-home-head -->',
-          () => '<script>if(location.pathname === "/") document.write(' + headLiteral + ')</script>')
+          () => head)
           .replace('<!-- public-home-body -->', () =>
-            '<template id="home-markup">' + body + '</template>' +
-            '<script>const homeTemplate=document.getElementById("home-markup");' +
-            'if(location.pathname === "/") homeTemplate.replaceWith(homeTemplate.content);' +
-            'else homeTemplate.remove()</script>')
+            '<div id="home-markup">' + body + '</div>' +
+            '<script>if(location.pathname !== "/")document.getElementById("home-markup").remove()</script>')
+      },
+    },
+    generateBundle: {
+      order: 'post',
+      handler() {
+        if (appHtml) this.emitFile({ type: 'asset', fileName: 'app.html', source: appHtml })
+        for (const page of seoPages) this.emitFile({ type: 'asset', fileName: page.path + '/index.html', source: page.html })
       },
     },
   }
