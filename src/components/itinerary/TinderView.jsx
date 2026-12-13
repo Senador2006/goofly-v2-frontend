@@ -11,6 +11,7 @@ import { PlaceCardGallery } from './PlaceCardGallery'
 import { TdvPaywall } from './TdvPaywall'
 import { useTdvDeck } from '../../hooks/useTdvDeck'
 import { useTdvSwipe } from '../../hooks/useTdvSwipe'
+import { PlaceVideoLinks } from './PlaceVideoLinks'
 
 function getPlaceId(p) {
   return getTdvPlaceId(p)
@@ -581,7 +582,7 @@ export function TinderView({
           <p className="line-clamp-2 text-sm leading-relaxed text-white/90">
             {currentPlace.description || currentPlace.aiReasoning || 'Descubra este lugar.'}
           </p>
-
+          <PlaceVideoLinks place={currentPlace} />
         </div>
       </div>
     </div>
