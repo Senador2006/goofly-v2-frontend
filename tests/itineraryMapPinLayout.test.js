@@ -267,10 +267,8 @@ describe('ItineraryDayMap pin overlap contract', () => {
     )
   })
 
-  it('meal legs continuam nas coords verdadeiras do marker', () => {
-    assert.match(
-      dayMapSource,
-      /positions:\s*\[\s*anchorMarker\.coords,\s*mealMarker\.coords\s*\]/,
-    )
+  it('refeições entram na sequência do dia, sem conexões pontilhadas extras', () => {
+    assert.match(dayMapSource, /orderedMealPositions/)
+    assert.doesNotMatch(dayMapSource, /goofly-meal-leg-polyline|goofly-pin-leader-polyline/)
   })
 })

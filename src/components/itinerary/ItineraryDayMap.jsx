@@ -19,6 +19,7 @@ import {
   coordsForRoutedDay,
   mealSelectionCacheSignature,
   resolveDisplayedDayRoute,
+  forwardDayRoute,
   resolveLegPolylinePositions,
   resolveLodgingLegEndpoints,
   resolveMapMarkers,
@@ -33,7 +34,6 @@ import {
   hasPlottableAccommodation,
   pickPrimaryAccommodationForLegs,
 } from '../../utils/accommodationDayResolver'
-import { resolveAccommodationLegDisplay } from '../../utils/itineraryAccommodationLegs'
 import { getRealPlaceImageUrls } from '../../utils/placeImages'
 import { MapAccommodationRoutesToggle } from './MapAccommodationRoutesToggle'
 import { MapMealsToggle } from './MapMealsToggle'
@@ -43,7 +43,6 @@ import { ItineraryMealMapSheet } from './ItineraryMealMapSheet'
 import { ItineraryStopMapSheet } from './ItineraryStopMapSheet'
 import {
   buildMealMapMarkerHtml,
-  resolveMealRouteAnchor,
   resolveVisibleMealMarkers,
 } from '../../utils/itineraryMealHelpers'
 import {
@@ -190,25 +189,6 @@ function isFiniteLatLng(c) {
  * para evitar salto brusco de zoom.
  * @param {{ coords: number[][], enabled?: boolean }} props
  */
-/** Publica o zoom só no fim do gesto, sem refazer fitBounds nem o layout dos pins. */
-function PublishMapZoom({ onZoom }) {
-  const map = useMap()
-  const onZoomRef = useRef(onZoom)
-  onZoomRef.current = onZoom
-  useEffect(() => {
-    const publish = () => {
-      const z = Number(map.getZoom())
-      if (Number.isFinite(z) && typeof onZoomRef.current === 'function') onZoomRef.current(z)
-    }
-    publish()
-    map.on('zoomend', publish)
-    return () => {
-      map.off('zoomend', publish)
-    }
-  }, [map])
-  return null
-}
-
 function FitBoundsToPoints({ coords, enabled = true }) {
   const map = useMap()
   const prevSigRef = useRef('')
@@ -462,7 +442,7 @@ function flyMapToMarkerPopup(map, marker, opts = {}) {
 }
 
 /** @deprecated use flyMapToMarkerPopup — mantido para leituras/testes legados */
-function trackMapToMarkerPopup(map, marker) {
+function _trackMapToMarkerPopup(map, marker) {
   flyMapToMarkerPopup(map, marker)
 }
 
@@ -686,7 +666,7 @@ function DesktopTrackedStopMarker({
 
 function MealMapMarker({
   marker,
-  idx,
+  idx: _idx,
   isHighlighted,
   isMobileMap = false,
   popupProps,
@@ -989,7 +969,6 @@ export function ItineraryDayMap({
   const [routeData, setRouteData] = useState(null)
   const [routeDay, setRouteDay] = useState(null)
   const [routeMealSig, setRouteMealSig] = useState('')
-  const [mapZoom, setMapZoom] = useState(2)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [pinLayout, setPinLayout] = useState(() => ({
@@ -1012,10 +991,6 @@ export function ItineraryDayMap({
   const [mobileStopFrameNonce, setMobileStopFrameNonce] = useState(0)
   const fetchGenRef = useRef(0)
   const shownRouteRef = useRef({ day: null, mealSig: '' })
-  const onMapZoom = useCallback((z) => {
-    setMapZoom((prev) => (Math.abs(prev - z) < 0.01 ? prev : z))
-  }, [])
-
   const onPinLayout = useCallback((result) => {
     setPinLayout({
       entries: result?.entries instanceof Map ? result.entries : new Map(),
@@ -1287,34 +1262,6 @@ export function ItineraryDayMap({
     [apiMealMarkers, mealSlots, selectedMealIds],
   )
 
-  const mealLegPolylines = useMemo(() => {
-    if (!showMealsOnMap || visibleMealMarkers.length === 0 || markers.length === 0) return []
-    const orderedDay =
-      timelineActivities.length > 0 ? timelineActivities : activities
-    const markerByActivityId = new Map(
-      markers.map((m) => [String(m.activityId ?? ''), m]),
-    )
-    return visibleMealMarkers
-      .map((mealMarker) => {
-        const slot = (mealSlots || []).find((s) => s.slotKey === mealMarker.slotKey)
-        const mealAct =
-          slot?.options?.find(
-            (o) => String(o.id ?? o.placeId ?? o.place_id ?? '') === String(mealMarker.activityId),
-          ) ?? null
-        const anchorAct = mealAct
-          ? resolveMealRouteAnchor(orderedDay, mealAct)
-          : null
-        const anchorId = String(anchorAct?.id ?? anchorAct?.placeId ?? anchorAct?.place_id ?? '')
-        const anchorMarker = markerByActivityId.get(anchorId)
-        if (!anchorMarker?.coords || !mealMarker.coords) return null
-        return {
-          slotKey: mealMarker.slotKey,
-          positions: [anchorMarker.coords, mealMarker.coords],
-        }
-      })
-      .filter(Boolean)
-  }, [showMealsOnMap, visibleMealMarkers, markers, mealSlots, timelineActivities, activities])
-
   /** Galeria por activityId — mesmas URLs reais usadas nos cards do roteiro. */
   const imagesByActivityId = useMemo(() => {
     const map = new Map()
@@ -1359,20 +1306,14 @@ export function ItineraryDayMap({
     return routeGeometryToLatLngs(routeData?.routeViaMeals)
   }, [routePayloadValid, routeMealSig, mealSelectionSig, routeRestricted, apiRouteSafeForPreview, routeData])
 
-  const lodgingEnds = useMemo(() => {
-    const byId = new Map()
-    for (const m of markers) {
-      if (m?.activityId && m.coords) byId.set(String(m.activityId), m.coords)
-    }
+  const orderedDayPositions = useMemo(() => {
+    const byId = new Map(markers.map(m => [String(m.activityId ?? ''), m.coords]))
     if (showMealsOnMap) {
-      for (const m of visibleMealMarkers) {
-        const id = String(m?.activityId ?? '')
-        if (id && m.coords) byId.set(id, m.coords)
-      }
+      for (const meal of visibleMealMarkers) byId.set(String(meal.activityId ?? ''), meal.coords)
     }
-    const timeline = timelineActivities.length > 0 ? timelineActivities : activities
-    return resolveLodgingLegEndpoints(coordsForRoutedDay(timeline, byId))
+    return coordsForRoutedDay(timelineActivities.length ? timelineActivities : activities, byId)
   }, [markers, showMealsOnMap, visibleMealMarkers, timelineActivities, activities])
+  const lodgingEnds = useMemo(() => resolveLodgingLegEndpoints(orderedDayPositions), [orderedDayPositions])
 
   const legToFirstPositions = useMemo(() => {
     const target = lodgingEnds.toFirst || markers[0]?.coords
@@ -1384,33 +1325,6 @@ export function ItineraryDayMap({
     )
   }, [lodgingEnds, primaryAccommodation, markers, routePayloadValid, routeData])
 
-  const legFromLastPositions = useMemo(() => {
-    const origin = lodgingEnds.fromLast || markers[markers.length - 1]?.coords
-    if (!primaryAccommodation?.coords || !origin) return []
-    return resolveLegPolylinePositions(
-      routePayloadValid ? routeData?.legs?.fromLast : null,
-      origin,
-      primaryAccommodation.coords,
-    )
-  }, [lodgingEnds, primaryAccommodation, markers, routePayloadValid, routeData])
-
-  const accommodationLegDisplay = useMemo(
-    () =>
-      resolveAccommodationLegDisplay({
-        toFirst: legToFirstPositions,
-        fromLast: legFromLastPositions,
-        showLegs: legToFirstPositions.length >= 2 && legFromLastPositions.length >= 2,
-        markers,
-      }),
-    [legToFirstPositions, legFromLastPositions, markers],
-  )
-
-  const accommodationLegOpacity = showAccommodationRoutes ? 0.9 : 0
-  const toFirstStraight =
-    routeData?.legs?.toFirst?.routeSource === 'straight_line'
-  const fromLastStraight =
-    routeData?.legs?.fromLast?.routeSource === 'straight_line'
-
   const showAccommodationRoutesToggle =
     !disabled &&
     Boolean(primaryAccommodation?.coords) &&
@@ -1421,19 +1335,6 @@ export function ItineraryDayMap({
     !disabled &&
     (mealSlots?.length ?? 0) > 0 &&
     typeof onShowMealsOnMapChange === 'function'
-
-  const allCoords = useMemo(() => {
-    const coords = markers.map((m) => m.coords)
-    if (showMealsOnMap) {
-      for (const meal of visibleMealMarkers) {
-        if (meal?.coords) coords.push(meal.coords)
-      }
-    }
-    for (const acc of mapAccommodations) {
-      if (acc?.coords) coords.push(acc.coords)
-    }
-    return coords
-  }, [markers, mapAccommodations, showMealsOnMap, visibleMealMarkers])
 
   /** Enquadramento base: sem meals — troca de restaurante não dispara fitBounds. */
   const fitCoords = useMemo(() => {
@@ -1455,9 +1356,8 @@ export function ItineraryDayMap({
     [markers, visibleMealMarkers, mapAccommodations, showMealsOnMap],
   )
 
-  const pinEntries =
-    pinLayout?.entries instanceof Map ? pinLayout.entries : new Map()
-  const pinStacks = Array.isArray(pinLayout?.stacks) ? pinLayout.stacks : []
+  const pinEntries = useMemo(() => pinLayout?.entries instanceof Map ? pinLayout.entries : new Map(), [pinLayout])
+  const pinStacks = useMemo(() => Array.isArray(pinLayout?.stacks) ? pinLayout.stacks : [], [pinLayout])
 
   const stackedIds = useMemo(() => stackedStopIdSet(pinStacks), [pinStacks])
 
@@ -1482,34 +1382,6 @@ export function ItineraryDayMap({
       return { ...prev, [entry.stackId]: pinId }
     })
   }, [highlightedIndex, markers, pinEntries])
-
-  const highlightedMealPinId = useMemo(() => {
-    if (highlightedMealSlotKey == null) return null
-    const idx = visibleMealMarkers.findIndex(
-      (m) => String(m.slotKey) === String(highlightedMealSlotKey),
-    )
-    if (idx < 0) return null
-    const m = visibleMealMarkers[idx]
-    return layoutPinId('meal', m.activityId ?? m.slotKey, m.coords, idx)
-  }, [highlightedMealSlotKey, visibleMealMarkers])
-
-  const pinLeaderLines = useMemo(() => {
-    const lines = []
-    for (const [id, entry] of pinEntries) {
-      if (!entry?.isOffset || !isFiniteLatLng(entry.trueLatLng) || !isFiniteLatLng(entry.displayLatLng)) {
-        continue
-      }
-      // Meal em foco ancora nas coords verdadeiras — sem linha do offset.
-      if (highlightedMealPinId && id === highlightedMealPinId) continue
-      const kind = id.startsWith('meal:') ? 'meal' : id.startsWith('home:') ? 'home' : 'stop'
-      lines.push({
-        id,
-        kind,
-        positions: [entry.trueLatLng, entry.displayLatLng],
-      })
-    }
-    return lines
-  }, [pinEntries, highlightedMealPinId])
 
   const hasMapContent =
     markers.length > 0 || mapAccommodations.length > 0 || visibleMealMarkers.length > 0
@@ -1537,19 +1409,17 @@ export function ItineraryDayMap({
   const displayedRoute = useMemo(
     () =>
       resolveDisplayedDayRoute({
-        zoom: mapZoom,
         showMeals: showMealsOnMap,
         activityPositions: polylinePositions,
         viaMealPositions,
-        mealAnchorLegs: mealLegPolylines,
+        orderedMealPositions: visibleMealMarkers.length ? orderedDayPositions : [],
       }),
-    [mapZoom, showMealsOnMap, polylinePositions, viaMealPositions, mealLegPolylines],
+    [showMealsOnMap, polylinePositions, viaMealPositions, orderedDayPositions, visibleMealMarkers.length],
   )
-  const routeLineStraight = displayedRoute.mealsOnRoad
-    ? routeData?.routeViaMealsSource === 'straight_line' ||
-      routeData?.routeViaMeals?.properties?.source === 'straight_line'
-    : showStraightHint
-
+  const forwardPositions = useMemo(
+    () => forwardDayRoute(displayedRoute.positions, showAccommodationRoutes ? legToFirstPositions : []),
+    [displayedRoute.positions, showAccommodationRoutes, legToFirstPositions],
+  )
   const highlightedMealMarker = useMemo(() => {
     if (highlightedMealSlotKey == null) return null
     return (
@@ -1672,84 +1542,13 @@ export function ItineraryDayMap({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> | Rotas: <a href="https://www.geoapify.com/">Geoapify</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <PublishMapZoom onZoom={onMapZoom} />
-        {displayedRoute.positions.length >= 2 ? (
+        {forwardPositions.length >= 2 ? (
           <Polyline
-            positions={displayedRoute.positions}
-            pathOptions={{
-              color: '#3b82f6',
-              weight: 4,
-              opacity: 0.85,
-              dashArray: routeLineStraight ? '8 8' : undefined,
-            }}
+            positions={forwardPositions}
+            pathOptions={{ color: '#3b82f6', weight: 4, opacity: 0.9, className: 'goofly-forward-route' }}
           />
         ) : null}
-        {accommodationLegDisplay.yellow.length >= 2 ? (
-          <Polyline
-            positions={accommodationLegDisplay.yellow}
-            pathOptions={{
-              color: '#eab308',
-              weight: 4,
-              opacity: accommodationLegOpacity,
-              className: 'goofly-acc-leg-polyline',
-              dashArray: toFirstStraight || fromLastStraight ? '6 6' : undefined,
-            }}
-          />
-        ) : null}
-        {accommodationLegDisplay.green.length >= 2 ? (
-          <Polyline
-            positions={accommodationLegDisplay.green}
-            pathOptions={{
-              color: '#22c55e',
-              weight: 4,
-              opacity: accommodationLegOpacity,
-              className: 'goofly-acc-leg-polyline',
-              dashArray: toFirstStraight ? '6 6' : undefined,
-            }}
-          />
-        ) : null}
-        {accommodationLegDisplay.red.length >= 2 ? (
-          <Polyline
-            positions={accommodationLegDisplay.red}
-            pathOptions={{
-              color: '#ef4444',
-              weight: 4,
-              opacity: accommodationLegOpacity,
-              className: 'goofly-acc-leg-polyline',
-              dashArray: fromLastStraight ? '6 6' : undefined,
-            }}
-          />
-        ) : null}
-        {showMealsOnMap
-          ? displayedRoute.mealAnchorLegs.map((leg) => (
-              <Polyline
-                key={`meal-leg-${leg.slotKey}`}
-                positions={leg.positions}
-                pathOptions={{
-                  color: '#f59e0b',
-                  weight: 3,
-                  opacity: 0.75,
-                  dashArray: '6 8',
-                  className: 'goofly-meal-leg-polyline',
-                }}
-              />
-            ))
-          : null}
         <PinOverlapLayoutSync pins={layoutPins} onLayout={onPinLayout} />
-        {pinLeaderLines.map((line) => (
-          <Polyline
-            key={`pin-leader-${line.id}`}
-            positions={line.positions}
-            pathOptions={{
-              color: line.kind === 'meal' ? '#f59e0b' : '#94a3b8',
-              weight: 1.5,
-              opacity: 0.7,
-              dashArray: '3 5',
-              interactive: false,
-              className: 'goofly-pin-leader-polyline',
-            }}
-          />
-        ))}
         {mapAccommodations.map((acc, accIdx) => {
           const pinId = layoutPinId('home', acc.id, acc.coords, accIdx)
           const layoutEntry = pinEntries.get(pinId)
@@ -1773,7 +1572,7 @@ export function ItineraryDayMap({
                 {primaryAccommodation?.id === acc.id ? (
                   <span className="text-[10px] font-semibold text-green-700 dark:text-green-400">
                     {' '}
-                    · rota ida/volta
+                    · ponto de partida
                   </span>
                 ) : null}
               </p>
@@ -2112,7 +1911,7 @@ export function ItineraryDayMap({
                   : ''}
               </span>
             ) : null}
-            {showStraightHint ? (
+            {showStraightHint || displayedRoute.approximateMeals ? (
               <p className="text-[10px] text-amber-700 dark:text-amber-300 mt-0.5 m-0">
                 Trajeto aproximado (linha reta)
               </p>
