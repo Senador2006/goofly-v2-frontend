@@ -1552,9 +1552,8 @@ export function ItineraryDayMap({
         {mapAccommodations.map((acc, accIdx) => {
           const pinId = layoutPinId('home', acc.id, acc.coords, accIdx)
           const layoutEntry = pinEntries.get(pinId)
-          const displayPos = isFiniteLatLng(layoutEntry?.displayLatLng)
-            ? layoutEntry.displayLatLng
-            : acc.coords
+          // Keep individual pins at their real address at every zoom.
+          const displayPos = acc.coords
           if (!isFiniteLatLng(displayPos)) return null
           return (
           <Marker
@@ -1746,8 +1745,8 @@ export function ItineraryDayMap({
                   marker={m}
                   idx={idx}
                   isMobileMap={isMobileMap}
-                  // Em foco: ancora na posição real (offset lateral some no zoom e deixava a câmera no vazio).
-                  position={isHighlighted ? m.coords : (layoutEntry?.displayLatLng ?? m.coords)}
+                  // Never move restaurants to a different geographic position to avoid overlap.
+                  position={m.coords}
                   zIndexOffset={pinZIndexOffset({
                     kind: 'meal',
                     sideIndex: layoutEntry?.sideIndex ?? idx,
