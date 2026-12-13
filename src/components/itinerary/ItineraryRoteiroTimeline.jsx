@@ -194,6 +194,7 @@ export function ItineraryRoteiroTimeline({
                 }
                 return (
                   <ItineraryActivityCard
+                    tripId={page.tripId}
                     key={String(activity.id || `${view.effectiveSelectedDay}-${index}`)}
                     act={activity}
                     index={index}
