@@ -31,11 +31,11 @@ export function ItineraryHeader({ view, modes, edit, actions, page }) {
     Boolean(page.itinerary?.optimizer_meta)
 
   if (modes.tdvUiActive) return (
-    <header className="relative z-50 shrink-0 border-b border-border-light bg-white px-4 py-3 dark:border-border-dark dark:bg-card-dark sm:px-6">
-      <div className="mx-auto flex max-w-3xl items-start justify-between gap-4">
-        <div><h1 className="text-xl font-bold tracking-tight dark:text-white">Tinder de viagem</h1>
-          <p className="mt-0.5 text-sm text-text-secondary">{page.destLabel}</p>
-          <p className="mt-1 text-xs text-text-secondary">Escolha os lugares que quer conhecer.</p>
+    <header className="relative z-50 mb-3 shrink-0 px-4 pb-2 pt-5 sm:px-6 lg:mb-5 lg:pb-3 lg:pt-7">
+      <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
+        <div><h1 className="text-xl font-bold tracking-tight dark:text-white lg:text-2xl">Tinder de viagem</h1>
+          <p className="mt-1.5 text-sm text-text-secondary">{page.destLabel}</p>
+          <p className="mt-1.5 text-xs text-text-secondary">Escolha os lugares que quer conhecer.</p>
         </div>
         <details className="relative shrink-0">
           <summary className="cursor-pointer rounded-xl px-3 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">Opções</summary>
