@@ -24,7 +24,7 @@ export function NewTripFormAlerts({
           )}
           {apiError &&
             (apiError.includes('temporariamente') || apiError.includes('comunicar')) && (
-              <p className="mt-2 text-xs opacity-90">Tente novamente em alguns segundos ou reinicie o servidor.</p>
+              <p className="mt-2 text-xs opacity-90">Confira sua conexão e tente novamente.</p>
             )}
         </div>
       )}
