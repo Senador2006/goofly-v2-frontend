@@ -3,6 +3,7 @@ import { Icon } from '../common/Icon'
 import { ItineraryStopMarker } from './ItineraryStopMarker'
 import { ItineraryActivityCardCompact } from './ItineraryActivityCardCompact'
 import { PlaceCardGallery } from './PlaceCardGallery'
+import { PlaceVideoLinks } from './PlaceVideoLinks'
 import {
   resolveActivityCoordinates,
   resolveActivityGoogleMapsUrl,
@@ -343,7 +344,7 @@ export function ItineraryActivityCard({
 
 function CardEditFields({
   index,
-  title,
+  title: _title,
   scheduleLabelHint,
   ticket,
   badge,
@@ -703,6 +704,7 @@ function CardBody({
                   : 'Sugestão da IA para este horário do roteiro.'}
               </p>
             )}
+            <PlaceVideoLinks place={act} />
             {showTdvGallery ? (
               <div
                 className="relative mx-auto mt-3 w-full max-w-[17.5rem] sm:max-w-[19rem] aspect-square overflow-hidden rounded-xl"

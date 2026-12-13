@@ -1,6 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildTdvLikePlaceData } from '../src/utils/tdvLikePlaceData.js'
+import { mergeTdvLikeEntry } from '../src/utils/tdvLikeEntry.js'
+
+test('video links survive like payload and server/local merge', () => {
+  const href = 'https://www.instagram.com/reel/abc/'
+  const data = buildTdvLikePlaceData({ name: 'Louvre', video_links: [{ url: href }] })
+  assert.deepEqual(data.videoLinks, [href])
+  assert.deepEqual(mergeTdvLikeEntry({ videoLinks: [href] }, { videoLinks: [] }).videoLinks, [href])
+})
 import {
   getRealPlaceImageUrls,
   shouldShowTdvRoteiroGallery,
