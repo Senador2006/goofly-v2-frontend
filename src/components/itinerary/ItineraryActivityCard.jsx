@@ -5,7 +5,6 @@ import { ItineraryActivityCardCompact } from './ItineraryActivityCardCompact'
 import { PlaceCardGallery } from './PlaceCardGallery'
 import { PlaceVideoLinks } from './PlaceVideoLinks'
 import {
-  resolveActivityCoordinates,
   resolveActivityGoogleMapsUrl,
 } from '../../utils/activityCoordinates'
 import { GooglePlaceAutocompleteField } from '../planning/GooglePlaceAutocompleteField'
@@ -617,14 +616,6 @@ function CardEditFields({
   )
 }
 
-function linkHostname(url) {
-  try {
-    return new URL(url).hostname.replace(/^www\./i, '')
-  } catch {
-    return url.replace(/^https?:\/\//i, '').split(/[/?#]/)[0] ?? url
-  }
-}
-
 function CardBody({
   tripId,
   scheduleLabel,
@@ -640,8 +631,7 @@ function CardBody({
   panelId,
   showTdvGallery = false,
 }) {
-  const hasTicketBox = ticket.required || !!ticket.hint || ticket.links.length > 0
-  const mapCoords = resolveActivityCoordinates(act)
+  const [hasOpened, setHasOpened] = useState(false)
   const mapsHref = resolveActivityGoogleMapsUrl(act)
   return (
     <>
@@ -651,7 +641,7 @@ function CardBody({
         className="w-full text-left p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-2xl"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={onToggle}
+        onClick={() => { setHasOpened(true); onToggle() }}
       >
         <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-primary bg-primary/15 px-2.5 py-1 rounded-full">
@@ -697,7 +687,7 @@ function CardBody({
         hidden={!open}
         className={open ? 'border-t border-border-light dark:border-border-dark' : ''}
       >
-        {open ? (
+        {open || hasOpened ? (
           <div className="px-4 pb-4 pt-3">
             {description ? (
               <p className="text-sm text-text-secondary leading-relaxed whitespace-pre-line">{description}</p>
@@ -709,10 +699,7 @@ function CardBody({
               </p>
             )}
             <PlaceVideoLinks place={act} />
-            {tripId && act?.id ? <Suspense fallback={<p role="status" className="mt-3 text-xs text-text-secondary">Carregando informações de visita…</p>}>
-              <VisitDetails tripId={tripId} activityId={act.id} />
-            </Suspense> : null}
-            {showTdvGallery ? (
+            {open && showTdvGallery ? (
               <div
                 className="relative mx-auto mt-3 w-full max-w-[17.5rem] sm:max-w-[19rem] aspect-square overflow-hidden rounded-xl"
                 onClick={(e) => e.stopPropagation()}
@@ -720,75 +707,9 @@ function CardBody({
                 <PlaceCardGallery place={act} variant="compact" />
               </div>
             ) : null}
-            {mapsHref ? (
-              <div className="mt-4">
-                <a
-                  href={mapsHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline group"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <Icon
-                    name="map"
-                    className="text-sm shrink-0 opacity-80 group-hover:opacity-100"
-                    aria-hidden
-                  />
-                  Ver no Google Maps
-                </a>
-                {mapCoords ? (
-                  <p className="mt-1 font-mono text-[10px] text-text-secondary/85">
-                    {mapCoords.latitude.toFixed(6)}, {mapCoords.longitude.toFixed(6)}
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
-            {hasTicketBox ? (
-              <div className="mt-4 rounded-xl bg-primary/8 dark:bg-primary/15 border border-primary/25 px-3 py-2.5">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-primary mb-1.5 flex items-center gap-1">
-                  <Icon name="confirmation_number" className="text-sm" aria-hidden />
-                  Ingressos e reservas — confirme com o local
-                </p>
-                {tripId ? (
-                  <p className="text-xs text-text-secondary leading-relaxed">
-                    Confirme valores e disponibilidade no site do local.
-                  </p>
-                ) : ticket.hint ? (
-                  <p className="text-xs text-text-secondary leading-relaxed">{ticket.hint}</p>
-                ) : ticket.required && ticket.links.length === 0 ? (
-                  <p className="text-xs text-text-secondary leading-relaxed">
-                    Verifique no site oficial do local ou plataforma de bilhetes da cidade para compra antecipada.
-                  </p>
-                ) : null}
-                {ticket.links.length > 0 ? (
-                  <ul className="mt-2.5 flex flex-col gap-2">
-                    {ticket.links.map(({ url: href, label }) => {
-                      const line = label || `Ingresso ou reserva — ${linkHostname(href)}`
-                      return (
-                        <li key={href} className="min-w-0">
-                          <a
-                            href={href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-start gap-1.5 text-xs font-semibold text-primary hover:underline group"
-                          >
-                            <Icon
-                              name="open_in_new"
-                              className="text-sm shrink-0 mt-0.5 opacity-70 group-hover:opacity-100"
-                              aria-hidden
-                            />
-                            <span className="break-all">{line}</span>
-                          </a>
-                          <p className="text-[10px] text-text-secondary/85 font-mono break-all mt-0.5 ml-7 opacity-90">
-                            {href}
-                          </p>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                ) : null}
-              </div>
-            ) : null}
+            <Suspense fallback={<p role="status" className="mt-3 text-xs text-text-secondary">Carregando informações…</p>}>
+              <VisitDetails tripId={tripId} activityId={act.id} mapsHref={mapsHref} ticket={ticket} visitDate={act.dayDate || act.day_date} />
+            </Suspense>
           </div>
         ) : null}
       </div>
