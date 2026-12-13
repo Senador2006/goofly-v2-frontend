@@ -1,5 +1,5 @@
 import { buildTdvLikePlaceData } from './tdvLikePlaceData.js'
-import { getRealPlaceImageUrls } from './placeImages.js'
+import { getRealPlaceImageUrls, getPlaceVideoUrls } from './placeImages.js'
 
 export function getTdvPlaceId(place) {
   const id = place?.placeId ?? place?.place_id ?? place?.id
@@ -15,6 +15,8 @@ export function mergeTdvLikeEntry(server, local) {
   if (!local) return server
 
   const merged = { ...server, ...local }
+  const videos = [...new Set([...getPlaceVideoUrls(local), ...getPlaceVideoUrls(server)])].slice(0, 3)
+  if (videos.length) merged.videoLinks = videos
 
   for (const key of ['description', 'location']) {
     if (server[key] && !local[key]) merged[key] = server[key]

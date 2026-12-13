@@ -47,9 +47,11 @@ export function shouldShowTdvRoteiroGallery(act, hasFullAccess = false) {
  */
 export function getPlaceVideoUrls(place) {
   if (!place) return []
-  const raw = place.videoLinks ?? place.video_links
-  if (!Array.isArray(raw)) return []
-  return raw.map((u) => (typeof u === 'string' ? u.trim() : '')).filter(isHttpUrl)
+  const raw = [place.videoLinks, place.video_links, place.videoUrls, place.video_urls, place.videos].flatMap(value => Array.isArray(value) ? value : [])
+  return [...new Set(raw.map(value => typeof value === 'string' ? value.trim() : String(value?.url || value?.link || '').trim()).filter(value => {
+    if (!isHttpUrl(value) || value.length > 2048) return false
+    try { const url = new URL(value); return !url.username && !url.password } catch { return false }
+  }))].slice(0, 3)
 }
 
 /**

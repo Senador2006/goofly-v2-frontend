@@ -1,5 +1,5 @@
 import { readLatLng } from './coordinates.js'
-import { getRealPlaceImageUrls } from './placeImages.js'
+import { getRealPlaceImageUrls, getPlaceVideoUrls } from './placeImages.js'
 
 /**
  * Payload `placeData` enviado em POST /places/like a partir do card TDV.
@@ -15,6 +15,7 @@ export function buildTdvLikePlaceData(place) {
   const imageUrls = getRealPlaceImageUrls(place)
 
   const placeData = {
+    ...(getPlaceVideoUrls(place).length ? { videoLinks: getPlaceVideoUrls(place) } : {}),
     name: place.name,
     description: place.description || place.aiReasoning,
     location:
