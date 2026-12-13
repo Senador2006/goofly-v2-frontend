@@ -1,4 +1,4 @@
-import { useCallback, useId, useState } from 'react'
+import { lazy, Suspense, useCallback, useId, useState } from 'react'
 import { Icon } from '../common/Icon'
 import { ItineraryStopMarker } from './ItineraryStopMarker'
 import { ItineraryActivityCardCompact } from './ItineraryActivityCardCompact'
@@ -18,6 +18,7 @@ import {
 } from '../../utils/itineraryPrintFormat'
 import { shouldShowRoteiroGallery } from '../../utils/placeImages'
 import { formatActivityDuration } from '../../utils/formatActivityDuration'
+const VisitDetails = lazy(() => import('./VisitDetails'))
 
 /** @param {Record<string, unknown> | null | undefined} act */
 function activityNeedsTicket(act) {
@@ -178,6 +179,7 @@ function resolveTicketInfo(act) {
 
 export function ItineraryActivityCard({
   act,
+  tripId,
   index,
   isLast,
   displayIndex = null,
@@ -322,6 +324,7 @@ export function ItineraryActivityCard({
             )
           ) : (
             <CardBody
+              tripId={tripId}
               scheduleLabel={scheduleLabel}
               act={act}
               title={title}
@@ -623,6 +626,7 @@ function linkHostname(url) {
 }
 
 function CardBody({
+  tripId,
   scheduleLabel,
   act,
   title,
@@ -705,6 +709,9 @@ function CardBody({
               </p>
             )}
             <PlaceVideoLinks place={act} />
+            {tripId && act?.id ? <Suspense fallback={<p role="status" className="mt-3 text-xs text-text-secondary">Carregando informações de visita…</p>}>
+              <VisitDetails tripId={tripId} activityId={act.id} />
+            </Suspense> : null}
             {showTdvGallery ? (
               <div
                 className="relative mx-auto mt-3 w-full max-w-[17.5rem] sm:max-w-[19rem] aspect-square overflow-hidden rounded-xl"
