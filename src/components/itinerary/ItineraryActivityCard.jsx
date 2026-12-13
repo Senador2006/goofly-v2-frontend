@@ -751,7 +751,7 @@ function CardBody({
                 </p>
                 {tripId ? (
                   <p className="text-xs text-text-secondary leading-relaxed">
-                    Os links abaixo são sugestões de reserva. Confirme o site do estabelecimento, os valores e as condições antes de comprar.
+                    Confirme valores e disponibilidade no site do local.
                   </p>
                 ) : ticket.hint ? (
                   <p className="text-xs text-text-secondary leading-relaxed">{ticket.hint}</p>
