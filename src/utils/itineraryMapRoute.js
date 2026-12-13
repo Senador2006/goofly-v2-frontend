@@ -211,22 +211,28 @@ export function withMealSelectionCacheKey(baseKey, selectedMealIds) {
  * }} input
  */
 export function resolveDisplayedDayRoute({
-  zoom,
   showMeals = true,
   activityPositions = [],
   viaMealPositions = [],
-  mealAnchorLegs = [],
+  orderedMealPositions = [],
 }) {
   const activity = Array.isArray(activityPositions) ? activityPositions : []
   const via = Array.isArray(viaMealPositions) ? viaMealPositions : []
-  const anchors = showMeals && Array.isArray(mealAnchorLegs) ? mealAnchorLegs : []
-  const mealsOnRoad =
-    showMeals && Number(zoom) >= MEAL_STOP_ROUTE_MIN_ZOOM && via.length >= 2
+  const fallback = Array.isArray(orderedMealPositions) ? orderedMealPositions : []
+  const mealsOnRoad = showMeals && via.length >= 2
+  const approximateMeals = showMeals && !mealsOnRoad && fallback.length >= 2
   return {
     mealsOnRoad,
-    positions: mealsOnRoad ? via : activity,
-    mealAnchorLegs: mealsOnRoad ? [] : anchors,
+    approximateMeals,
+    positions: mealsOnRoad ? via : approximateMeals ? fallback : activity,
+    mealAnchorLegs: [],
   }
+}
+
+/** A single forward line: optional hotel departure, then the day's stops. No return. */
+export function forwardDayRoute(positions = [], departure = []) {
+  const points = [...departure, ...positions]
+  return points.filter((point, index) => index === 0 || point[0] !== points[index - 1][0] || point[1] !== points[index - 1][1])
 }
 
 /** @param {Record<string, unknown>} act */

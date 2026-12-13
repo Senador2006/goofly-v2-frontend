@@ -15,8 +15,8 @@ export function MapAccommodationRoutesToggle({ checked, onChange, disabled = fal
         type="button"
         role="switch"
         aria-checked={checked}
-        aria-label="Exibir rotas da hospedagem"
-        title="Rotas da hospedagem"
+        aria-label="Exibir saída da hospedagem"
+        title="Saída da hospedagem"
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={
@@ -37,8 +37,8 @@ export function MapAccommodationRoutesToggle({ checked, onChange, disabled = fal
       type="button"
       role="switch"
       aria-checked={checked}
-      aria-label="Exibir rotas da hospedagem"
-      title="Exibir rotas da hospedagem"
+      aria-label="Exibir saída da hospedagem"
+      title="Exibir saída da hospedagem"
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={
@@ -54,8 +54,8 @@ export function MapAccommodationRoutesToggle({ checked, onChange, disabled = fal
         className={'text-sm shrink-0 ' + (checked ? 'text-green-600 dark:text-green-400' : 'text-text-secondary')}
         aria-hidden
       />
-      <span className="sm:hidden">Rotas</span>
-      <span className="hidden sm:inline">Rotas hospedagem</span>
+      <span className="sm:hidden">Saída</span>
+      <span className="hidden sm:inline">Saída da hospedagem</span>
       <span
         aria-hidden
         className={

@@ -224,14 +224,13 @@ describe('ItineraryDayMap premium route contract', () => {
     )
   })
 
-  it('supports accommodation pin and leg polylines', () => {
+  it('keeps accommodation pin and one departure route without return', () => {
     assert.match(dayMapSource, /accommodations/)
     assert.match(dayMapSource, /getHomeIcon/)
-    assert.match(dayMapSource, /accommodationLegDisplay/)
     assert.match(dayMapSource, /mapAccommodations/)
-    assert.match(dayMapSource, /#22c55e/)
-    assert.match(dayMapSource, /#ef4444/)
-    assert.match(dayMapSource, /#eab308/)
+    assert.match(dayMapSource, /forwardPositions/)
+    assert.equal((dayMapSource.match(/<Polyline\b/g) || []).length, 1)
+    assert.doesNotMatch(dayMapSource, /dashArray|legFromLastPositions/)
     assert.match(dayMapSource, /showAccommodationRoutes/)
     assert.match(dayMapSource, /MapAccommodationRoutesToggle/)
   })

@@ -2,6 +2,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   MEAL_STOP_ROUTE_MIN_ZOOM,
+  forwardDayRoute,
   coordsForRoutedDay,
   mealSelectionCacheSignature,
   resolveDisplayedDayRoute,
@@ -45,7 +46,7 @@ describe('cache da rota por refeição escolhida', () => {
   })
 })
 
-describe('modelo de traço conforme o zoom', () => {
+describe('rota única com refeições em qualquer zoom', () => {
   const activity = [
     [48.86, 2.33],
     [48.85, 2.34],
@@ -57,7 +58,7 @@ describe('modelo de traço conforme o zoom', () => {
   ]
   const anchors = [{ slotKey: '1|breakfast', positions: [[48.86, 2.33], [48.866, 2.31]] }]
 
-  it('abaixo do zoom de foco a refeição fica no traço ligado à parada', () => {
+  it('refeições fazem parte da rota mesmo com mapa afastado', () => {
     const view = resolveDisplayedDayRoute({
       zoom: MEAL_STOP_ROUTE_MIN_ZOOM - 1,
       showMeals: true,
@@ -65,9 +66,9 @@ describe('modelo de traço conforme o zoom', () => {
       viaMealPositions: via,
       mealAnchorLegs: anchors,
     })
-    assert.equal(view.mealsOnRoad, false)
-    assert.deepEqual(view.positions, activity)
-    assert.equal(view.mealAnchorLegs.length, 1)
+    assert.equal(view.mealsOnRoad, true)
+    assert.deepEqual(view.positions, via)
+    assert.deepEqual(view.mealAnchorLegs, [])
   })
 
   it('no zoom de foco e mais perto a refeição entra na rota e o traço some', () => {
@@ -83,17 +84,19 @@ describe('modelo de traço conforme o zoom', () => {
     assert.deepEqual(view.mealAnchorLegs, [])
   })
 
-  it('sem geometria via refeição o traço da parada permanece, mesmo perto', () => {
+  it('sem geometria de ruas conecta refeições na ordem do roteiro sem ramificações', () => {
     const view = resolveDisplayedDayRoute({
       zoom: 16,
       showMeals: true,
       activityPositions: activity,
       viaMealPositions: [],
+      orderedMealPositions: via,
       mealAnchorLegs: anchors,
     })
     assert.equal(view.mealsOnRoad, false)
-    assert.deepEqual(view.positions, activity)
-    assert.equal(view.mealAnchorLegs.length, 1)
+    assert.deepEqual(view.positions, via)
+    assert.equal(view.approximateMeals, true)
+    assert.deepEqual(view.mealAnchorLegs, [])
   })
 
   it('com refeições ocultas o mapa não troca a rota das paradas', () => {
@@ -190,5 +193,13 @@ describe('troca de refeição não apaga a rota já desenhada', () => {
       }),
       true,
     )
+  })
+})
+
+describe('trajeto somente de ida', () => {
+  it('uma linha liga hospedagem à sequência sem adicionar retorno e sem duplicar junção', () => {
+    const hotel = [48.8, 2.3], breakfast = [48.81, 2.31], museum = [48.82, 2.32], lunch = [48.83, 2.33]
+    assert.deepEqual(forwardDayRoute([breakfast, museum, lunch], [hotel, breakfast]), [hotel, breakfast, museum, lunch])
+    assert.deepEqual(forwardDayRoute([breakfast, museum, lunch]), [breakfast, museum, lunch])
   })
 })
