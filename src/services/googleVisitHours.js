@@ -2,7 +2,7 @@
 const pending = new Map()
 const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 export function matchesVisitPlace(lookup, place) {
-  const words = normalize(lookup.name).split(' ').filter(word => word.length > 2 && !['the', 'de', 'des', 'les', 'du'].includes(word))
+  const words = normalize(lookup.name).split(' ').filter(word => word.length > 2 && !['the', 'de', 'des', 'les', 'du', 'museum', 'musee', 'museu', 'tower', 'tour', 'torre'].includes(word))
   const title = normalize(place.displayName)
   if (!words.length || words.filter(word => title.includes(word)).length / words.length < 0.75) return false
   const lat = Number(lookup.latitude), lng = Number(lookup.longitude)
