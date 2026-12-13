@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import api from '../../services/api'
+import { summarizeVisitPrices, summarizeVisitHours } from '../../utils/visitDetailsSummary'
 
-// Session-only, bounded cache. No tracking or persistent destination database.
 const requests = new Map()
 function load(tripId, activityId) {
   const key = `${tripId}:${activityId}`
@@ -14,39 +14,37 @@ function load(tripId, activityId) {
   requests.set(key, { promise, until: Date.now() + 30 * 60000 })
   return promise
 }
-
-function Facts({ label, values, empty }) {
-  return <div>
-    <h4 className="text-xs font-bold text-text-primary dark:text-white">{label}</h4>
-    {values?.length ? <ul className="mt-1 space-y-1">{values.map((item, i) => <li key={`${item.sourceUrl}-${i}`} className="text-xs leading-relaxed text-text-secondary">
-      {item.value} <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline underline-offset-2">Fonte</a>
-    </li>)}</ul> : <p className="mt-1 text-xs leading-relaxed text-text-secondary">{empty}</p>}
-  </div>
+function Row({ label, children }) {
+  return <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-2 text-xs leading-5"><dt className="text-text-secondary">{label}</dt><dd className="m-0 font-medium text-[#1c1c0d] dark:text-white">{children}</dd></div>
 }
-
 export default function VisitDetails({ tripId, activityId }) {
   const [data, setData] = useState(null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let current = true
-    load(tripId, activityId).then(result => { if (current) setData(result) })
-      .catch(() => { if (current) setFailed(true) })
+    load(tripId, activityId).then(result => { if (current) setData(result) }).catch(() => { if (current) setFailed(true) })
     return () => { current = false }
   }, [tripId, activityId, attempt])
-  return <section className="mt-4 rounded-xl border border-border-light dark:border-border-dark bg-black/[0.025] dark:bg-white/[0.035] p-3 space-y-3" aria-label="Informações de visita">
-    <div><h3 className="text-sm font-bold dark:text-white">Planeje sua visita</h3>
-      <p className="mt-1 text-[11px] leading-relaxed text-text-secondary">Dados publicados pelas fontes consultadas. Confirme valores, regras e abertura para a data da sua viagem.</p>
-    </div>
-    {!data && !failed ? <p role="status" className="text-xs text-text-secondary">Consultando informações do local…</p> : null}
-    {failed ? <div className="text-xs text-text-secondary"><p>Não foi possível consultar agora. Preços e funcionamento a confirmar.</p><button type="button" className="mt-2 font-semibold text-primary underline" onClick={() => { setFailed(false); setAttempt(v => v + 1) }}>Tentar novamente</button></div> : null}
+  const facts = data ? [...(data.prices || []).map(item => ({ ...item, label: 'Preço' })), ...(data.hours || []).map(item => ({ ...item, label: 'Funcionamento' })), ...(data.precautions || []).map(item => ({ ...item, label: 'Cuidados' }))] : []
+  return <section className="mt-3 border-t border-border-light dark:border-border-dark pt-3" aria-label="Informações de visita">
+    {!data && !failed ? <p role="status" className="text-xs text-text-secondary">Consultando…</p> : null}
+    {failed ? <p className="text-xs text-text-secondary">Consulta indisponível. <button type="button" className="font-semibold text-primary underline" onClick={() => { setFailed(false); setAttempt(v => v + 1) }}>Tentar novamente</button></p> : null}
     {data ? <>
-      {data.status === 'located' ? <p className="text-xs text-text-secondary">Local encontrado em diretório público{data.address ? `: ${data.address}` : '.'} {data.mapUrl ? <a href={data.mapUrl} target="_blank" rel="noopener noreferrer" className="text-primary underline">Conferir endereço</a> : null}</p> : <p className="text-xs text-text-secondary">Não conseguimos confirmar este local. Confira o nome e o endereço antes de reservar.</p>}
-      <Facts label="Preços publicados" values={data.prices} empty="Faixa de preço a confirmar com o estabelecimento. Não encontramos um valor verificável." />
-      <Facts label="Dias e horários de funcionamento" values={data.hours} empty="Funcionamento a confirmar. Consulte o estabelecimento para a data da visita, inclusive feriados." />
-      <Facts label="Cuidados e restrições nas fontes" values={data.precautions} empty="Não encontramos regras específicas verificáveis. Confirme restrições de idade, acessibilidade e condições da atividade com o responsável." />
-      <p className="text-[11px] leading-relaxed text-text-secondary"><strong>Cuidados gerais:</strong> confirme o operador e a reserva; em atividades de aventura, pergunte sobre guia, equipamentos de proteção, seguro e condições do tempo. A existência do local não garante sua segurança.</p>
-      <p className="text-[10px] text-text-secondary">Consulta: {new Date(data.checkedAt).toLocaleString('pt-BR')}. Os dados podem mudar.</p>
+      <dl className="space-y-1">
+        <Row label="Preço">{summarizeVisitPrices(data.prices)}</Row>
+        <Row label="Horários">{summarizeVisitHours(data.hours)}</Row>
+        {data.precautions?.length ? <Row label="Cuidados"><span className="line-clamp-2">{data.precautions[0].value}</span></Row> : null}
+      </dl>
+      {data.status !== 'located' ? <p className="mt-1 text-[11px] text-text-secondary">Local a confirmar.</p> : null}
+      <details className="mt-2 text-[11px] text-text-secondary">
+        <summary className="w-fit cursor-pointer font-semibold text-primary">Fontes e detalhes</summary>
+        <div className="mt-2 space-y-2">
+          {facts.length ? facts.map((item, index) => <p key={`${item.sourceUrl}-${index}`} className="leading-relaxed"><strong>{item.label}:</strong> {item.value} <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-primary underline">Fonte ↗</a></p>) : <p>Sem dados confirmados. Consulte o estabelecimento.</p>}
+          {data.mapUrl ? <a href={data.mapUrl} target="_blank" rel="noopener noreferrer" className="block text-primary underline">{data.address || 'Conferir local'} ↗</a> : null}
+          <p>Consulta: {new Date(data.checkedAt).toLocaleDateString('pt-BR')}. Confirme antes de reservar.</p>
+        </div>
+      </details>
     </> : null}
   </section>
 }
