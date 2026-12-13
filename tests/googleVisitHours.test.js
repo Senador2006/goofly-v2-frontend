@@ -18,6 +18,8 @@ test('exhausted budget never fetches billable details', async () => {
 })
 test('rejects mismatching names, distant branches, missing coordinates and permanent closure', () => {
   assert.equal(matchesVisitPlace(lookup, candidate()), true)
+  assert.equal(matchesVisitPlace({ ...lookup, name: 'Rodin Museum' }, candidate()), true)
+  assert.equal(matchesVisitPlace({ ...lookup, name: 'Outro Museum' }, candidate()), false)
   for (const patch of [{ displayName: 'Outro museu' }, { location: { lat: () => 50, lng: () => 2 } }, { location: undefined }, { businessStatus: 'CLOSED_PERMANENTLY' }]) assert.equal(matchesVisitPlace(lookup, { ...candidate(), ...patch }), false)
 })
 test('no candidate does not reserve budget', async () => {
