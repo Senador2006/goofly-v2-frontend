@@ -5,6 +5,7 @@ import { Button } from '../components/common/Button'
 import { EmptyState } from '../components/common/EmptyState'
 import { LoadingSpinner } from '../components/common/LoadingSpinner'
 import { TripSelector } from '../components/trips/TripSelector'
+import { CheckoutPlanComparison } from '../components/itinerary/CheckoutPlanComparison'
 import { useAuth } from '../context/AuthContext'
 import { userService } from '../services/userService'
 import { paymentService } from '../services/paymentService'
@@ -103,7 +104,6 @@ export function Pagamento() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const tripId = normalizeTripId(searchParams.get('tripId'))
-  const fromTdv = searchParams.get('from') === 'tdv'
   const { user, isAdmin } = useAuth()
 
   const [trips, setTrips] = useState([])
@@ -184,7 +184,7 @@ export function Pagamento() {
         navigate(`/trips/${id}/itinerary?tab=tdv&unlocked=1`, { replace: true })
       }, 1200)
     },
-    [navigate, planningAmount, fromTdv]
+    [navigate, planningAmount]
   )
 
   const startPixPolling = useCallback(
@@ -383,7 +383,7 @@ export function Pagamento() {
             onReady: () => {},
             onSubmit: (rawSubmit) =>
               new Promise((resolve, reject) => {
-                ;(async () => {
+                (async () => {
                   setLoading(true)
                   setError(null)
                   try {
@@ -648,11 +648,7 @@ export function Pagamento() {
       <h1 className="text-xl md:text-3xl font-black text-foreground dark:text-white mb-2">
         Desbloqueie seu roteiro
       </h1>
-      <p className="text-sm md:text-base text-text-secondary mb-4 break-words">
-        O Planejamento Completo desbloqueia 100% do roteiro otimizado, checklist de documentos com IA e
-        recomendações por viagem. O Tinder de Viagens permanece disponível para todos na fase de
-        planejamento.
-      </p>
+      <CheckoutPlanComparison />
       {isAdmin && (
         <p className="text-xs text-text-secondary bg-background-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-xl px-4 py-2 mb-6 break-words">
           Como administrador, você pode liberar o planejamento desta viagem sem processar pagamento.
@@ -692,31 +688,7 @@ export function Pagamento() {
       )}
 
       <div className="bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-2xl p-4 md:p-6 mb-6 min-w-0">
-        <div className="flex min-w-0 items-center gap-3 mb-4">
-          <div className="rounded-full bg-primary/20 p-2 shrink-0">
-            <Icon name="route" className="text-2xl text-primary" />
-          </div>
-          <div className="min-w-0">
-            <h2 className="font-bold text-foreground dark:text-white">Planejamento Completo</h2>
-            <p className="text-sm text-text-secondary">Sua viagem, sem limite</p>
-          </div>
-        </div>
-        <ul className="space-y-2 text-sm text-text-secondary mb-6">
-          <li className="flex items-start gap-2">
-            <Icon name="check" className="text-primary shrink-0 mt-0.5" />
-            <span className="min-w-0 break-words">Roteiro otimizado completo — todas as paradas e dias</span>
-          </li>
-          <li className="flex items-start gap-2">
-            <Icon name="check" className="text-primary shrink-0 mt-0.5" />
-            <span className="min-w-0 break-words">
-              Assistente de documentos e recomendações de bagagem por IA (por viagem)
-            </span>
-          </li>
-          <li className="flex items-start gap-2">
-            <Icon name="check" className="text-primary shrink-0 mt-0.5" />
-            <span className="min-w-0 break-words">Válido para este planejamento</span>
-          </li>
-        </ul>
+        <h2 className="mb-2 font-bold text-foreground dark:text-white">Preço do Planejamento Completo</h2>
         {!tripId ? (
           <p className="text-sm text-text-secondary">Selecione uma viagem acima para ver o valor.</p>
         ) : isSelectedUnlocked ? (
@@ -728,16 +700,7 @@ export function Pagamento() {
             <p className="text-2xl font-black text-foreground dark:text-white">
               {formatBRL(planningAmount)}
             </p>
-            <p className="text-sm font-normal text-text-secondary mt-0.5">
-              {priceQuote?.tier === 'domestic'
-                ? 'viagem nacional'
-                : priceQuote?.tier === 'international'
-                  ? 'viagem internacional'
-                  : 'preço vigente'}
-            </p>
-            <p className="text-xs text-text-secondary mt-2 break-words">
-              Nacional: apenas destinos no Brasil · Internacional: destino em outro país ou país não informado
-            </p>
+            <p className="text-sm text-text-secondary mt-0.5">Pagamento único para esta viagem</p>
           </>
         ) : (
           <p className="text-sm text-text-secondary break-words">
