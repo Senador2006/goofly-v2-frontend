@@ -1,0 +1,98 @@
+import { useEffect, useState } from 'react'
+import { adminService } from '../../services/adminService'
+
+const stages = [
+  ['started', 'Abriu o planejamento'],
+  ['submitted', 'Criou a viagem'],
+  ['preview', 'Visualizou o roteiro'],
+  ['checkout', 'Clicou em Pagar agora'],
+  ['paid', 'Pagamento aprovado'],
+]
+
+const fieldClass = 'rounded-lg border border-border-light bg-background-light px-3 py-2 text-sm dark:border-border-dark dark:bg-card-dark dark:text-white'
+const integer = new Intl.NumberFormat('pt-BR')
+const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 })
+
+export function PlanningFunnel() {
+  const [days, setDays] = useState('30')
+  const [origin, setOrigin] = useState('all')
+  const [result, setResult] = useState(null)
+  const filterKey = days + ':' + origin
+
+  useEffect(() => {
+    let cancelled = false
+    adminService.getPlanningFunnel(days, origin)
+      .then(data => {
+        if (!cancelled) setResult({ key: filterKey, counts: data?.counts })
+      })
+      .catch(() => {
+        if (!cancelled) setResult({ key: filterKey })
+      })
+    return () => { cancelled = true }
+  }, [days, origin, filterKey])
+
+  const current = result?.key === filterKey ? result : null
+  const counts = current?.counts
+
+  return (
+    <section aria-labelledby="funnel-title" className="mb-8 rounded-2xl border border-border-light p-5 dark:border-border-dark sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 id="funnel-title" className="text-xl font-bold text-foreground dark:text-white">Funil de planejamento</h2>
+          <p className="mt-1 text-sm text-text-secondary">Veja quantas tentativas avançam até a compra.</p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <label className="grid gap-1 text-xs text-text-secondary">
+            Período
+            <select className={fieldClass} value={days} onChange={event => setDays(event.target.value)}>
+              <option value="7">Últimos 7 dias</option>
+              <option value="30">Últimos 30 dias</option>
+              <option value="90">Últimos 90 dias</option>
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs text-text-secondary">
+            Origem
+            <select className={fieldClass} value={origin} onChange={event => setOrigin(event.target.value)}>
+              <option value="all">Todas as origens</option>
+              <option value="home">Página inicial</option>
+              <option value="featured">Cidade em destaque</option>
+              <option value="vsl">Página de vídeo (VSL)</option>
+              <option value="direct">Direta ou desconhecida</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div aria-live="polite" className="mt-5">
+        {!current && <p className="text-sm text-text-secondary">Carregando funil…</p>}
+        {current && !counts && <p className="text-sm text-red-600 dark:text-red-400">Não foi possível carregar o funil.</p>}
+        {counts?.started === 0 && <p className="mb-3 text-sm text-text-secondary">Nenhuma tentativa para estes filtros.</p>}
+        {counts && (
+          <ol className="divide-y divide-border-light dark:divide-border-dark">
+            {stages.map(([key, label], index) => {
+              const count = counts[key]
+              const previous = index > 0 ? counts[stages[index - 1][0]] : 0
+              const share = counts.started ? count / counts.started : 0
+              return (
+                <li key={key} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-5">
+                  <div className="flex items-center justify-between gap-2 text-sm text-foreground dark:text-white">
+                    <span>{label}</span>
+                    <strong className="tabular-nums">{integer.format(count)}</strong>
+                  </div>
+                  <div>
+                    <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
+                      <div className="h-full rounded-full bg-primary" style={{ width: (share * 100) + '%' }} />
+                    </div>
+                    {previous > 0 && (
+                      <p className="mt-1 text-xs text-text-secondary">{percent.format(count / previous)} avançaram · {integer.format(previous - count)} ainda não avançaram</p>
+                    )}
+                  </div>
+                </li>
+              )
+            })}
+          </ol>
+        )}
+      </div>
+      <p className="mt-4 text-xs text-text-secondary">O período considera a data de início de cada tentativa. Dados coletados a partir da ativação.</p>
+    </section>
+  )
+}
