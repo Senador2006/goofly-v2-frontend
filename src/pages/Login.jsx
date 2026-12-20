@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { AuthPageLayout, AUTH_INPUT_CLASS } from '../components/auth/AuthPageLayout'
@@ -7,7 +7,8 @@ import { PasswordInput } from '../components/auth/PasswordInput'
 import { TurnstileWidget } from '../components/auth/TurnstileWidget'
 import { Button } from '../components/common/Button'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
-import { safeReturnTo } from '../utils/accountWall'
+import { checkoutTripFromReturnTo, safeReturnTo } from '../utils/accountWall'
+import { recordPlanningStep } from '../services/planningFunnel'
 import { useT } from '../i18n'
 
 export function Login() {
@@ -18,14 +19,21 @@ export function Login() {
   const [captchaResetNonce, setCaptchaResetNonce] = useState(0)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const { login, loginWithGoogle } = useAuth()
+  const { isGuest, login, loginWithGoogle } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams] = useSearchParams()
   const t = useT()
   const returnTo = safeReturnTo(searchParams.get('returnTo'))
+  const checkoutTripId = checkoutTripFromReturnTo(returnTo)
   const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY || ''
   const passwordReset = location.state?.passwordReset === true
+
+  useEffect(() => {
+    if (isGuest && checkoutTripId) {
+      void recordPlanningStep({ stage: 'checkout_login', tripId: checkoutTripId })
+    }
+  }, [isGuest, checkoutTripId])
 
   const handleCaptchaTokenChange = useCallback((token) => {
     setCaptchaToken(token)
@@ -36,6 +44,7 @@ export function Login() {
     setLoading(true)
     try {
       await loginWithGoogle(credential)
+      if (checkoutTripId) void recordPlanningStep({ stage: 'checkout_account', tripId: checkoutTripId, method: 'google' })
       navigate(searchParams.get('returnTo') ? returnTo : '/dashboard')
     } catch (err) {
       setError(err.response?.data?.error?.message || 'Não foi possível entrar com o Google. Tente novamente.')
@@ -61,6 +70,7 @@ export function Login() {
     setLoading(true)
     try {
       await login(email, password, captchaToken)
+      if (checkoutTripId) void recordPlanningStep({ stage: 'checkout_account', tripId: checkoutTripId, method: 'login' })
       navigate(searchParams.get('returnTo') ? returnTo : '/dashboard')
     } catch (err) {
       setCaptchaToken('')
