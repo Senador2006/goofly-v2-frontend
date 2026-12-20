@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   MEAL_STOP_ROUTE_MIN_ZOOM,
   forwardDayRoute,
+  measureDisplayedRoute,
   coordsForRoutedDay,
   mealSelectionCacheSignature,
   resolveDisplayedDayRoute,
@@ -12,6 +13,24 @@ import {
 } from '../src/utils/itineraryMapRoute.js'
 
 const breakfast = { id: 'breakfast', order: 1, startTime: '08:00', mealType: 'breakfast' }
+
+it('mede o percurso exibido com a refeição e soma apenas a saída visível', () => {
+  const departure = { positions: [[0, 0.01], [0, 0.02]], durationSeconds: 600 }
+  const withMeal = { positions: [[0, 0.02], [0.01, 0.02], [0.01, 0.03]], durationSeconds: 1500 }
+  const total = measureDisplayedRoute([departure, withMeal])
+  const withoutDeparture = measureDisplayedRoute([withMeal])
+  assert.equal(total.seconds, 2100)
+  assert.equal(withoutDeparture.seconds, 1500)
+  assert.ok(total.meters - withoutDeparture.meters > 1100)
+  assert.equal(total.estimated, false)
+})
+
+it('estima tempo a pé quando o traçado exibido não tem tempo do provedor', () => {
+  const stats = measureDisplayedRoute([{ positions: [[0, 0.01], [0, 0.02]] }])
+  assert.ok(stats.meters > 1100 && stats.meters < 1120)
+  assert.equal(stats.estimated, true)
+  assert.ok(stats.seconds > 980 && stats.seconds < 1020)
+})
 const louvre = { id: 'a1', order: 2, startTime: '10:00' }
 const lunchA = { id: 'lunch-a', order: 3, startTime: '12:30', mealType: 'lunch' }
 const lunchB = { id: 'lunch-b', order: 4, startTime: '12:30', mealType: 'lunch' }
