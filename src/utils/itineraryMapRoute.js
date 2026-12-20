@@ -235,6 +235,46 @@ export function forwardDayRoute(positions = [], departure = []) {
   return points.filter((point, index) => index === 0 || point[0] !== points[index - 1][0] || point[1] !== points[index - 1][1])
 }
 
+function distanceBetween([latA, lngA], [latB, lngB]) {
+  const rad = Math.PI / 180
+  const a = Math.sin((latB - latA) * rad / 2) ** 2
+    + Math.cos(latA * rad) * Math.cos(latB * rad) * Math.sin((lngB - lngA) * rad / 2) ** 2
+  return 12742000 * Math.asin(Math.sqrt(Math.min(1, a)))
+}
+
+export function measureDisplayedRoute(segments) {
+  const walkingMetersPerSecond = 4000 / 3600
+  let meters = 0
+  let seconds = 0
+  let estimated = false
+  let previousEnd
+  for (const { positions, durationSeconds } of segments) {
+    if (!positions.length) continue
+    if (previousEnd) {
+      const connection = distanceBetween(previousEnd, positions[0])
+      meters += connection
+      seconds += connection / walkingMetersPerSecond
+      estimated ||= connection > 2
+    }
+    let segmentMeters = 0
+    for (let index = 1; index < positions.length; index++) {
+      segmentMeters += distanceBetween(positions[index - 1], positions[index])
+    }
+    meters += segmentMeters
+    if (segmentMeters > 0) {
+      const providerSeconds = Number(durationSeconds)
+      if (Number.isFinite(providerSeconds) && providerSeconds > 0) {
+        seconds += providerSeconds
+      } else {
+        seconds += segmentMeters / walkingMetersPerSecond
+        estimated = true
+      }
+    }
+    previousEnd = positions.at(-1)
+  }
+  return { meters, seconds, estimated }
+}
+
 /** @param {Record<string, unknown>} act */
 function timelineActivityId(act) {
   return String(act?.id ?? act?.placeId ?? act?.place_id ?? '').trim()

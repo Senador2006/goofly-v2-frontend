@@ -20,6 +20,7 @@ import {
   mealSelectionCacheSignature,
   resolveDisplayedDayRoute,
   forwardDayRoute,
+  measureDisplayedRoute,
   resolveLegPolylinePositions,
   resolveLodgingLegEndpoints,
   resolveMapMarkers,
@@ -1285,9 +1286,6 @@ export function ItineraryDayMap({
     [mapAccommodations, markers],
   )
 
-  const usingMarkerPolylineFallback =
-    !routePayloadValid && markers.length >= 2 && !loading && !disabled
-
   const polylinePositions = useMemo(
     () =>
       resolvePolylinePositions({
@@ -1387,24 +1385,11 @@ export function ItineraryDayMap({
     markers.length > 0 || mapAccommodations.length > 0 || visibleMealMarkers.length > 0
   const showHomeNumbers = mapAccommodations.length > 1
 
-  const distanceLabel = formatRouteDistance(
-    routePayloadValid ? (routeData?.stats?.distance_m ?? routeData?.total_distance) : null
-  )
-  const durationLabel = formatRouteDuration(
-    routePayloadValid ? (routeData?.stats?.duration_s ?? routeData?.estimated_duration) : null
-  )
-
   const warnings = routePayloadValid ? routeData?.warnings || [] : []
   const skippedCount = routePayloadValid ? (routeData?.skipped?.length ?? 0) : 0
   const routeSource = routePayloadValid
     ? routeData?.routeSource || routeData?.route?.properties?.source
     : null
-
-  const showStraightHint =
-    routeSource === 'straight_line' ||
-    warnings.includes('geoapify_not_configured') ||
-    warnings.includes('ors_not_configured') ||
-    usingMarkerPolylineFallback
 
   const displayedRoute = useMemo(
     () =>
@@ -1420,6 +1405,34 @@ export function ItineraryDayMap({
     () => forwardDayRoute(displayedRoute.positions, showAccommodationRoutes ? legToFirstPositions : []),
     [displayedRoute.positions, showAccommodationRoutes, legToFirstPositions],
   )
+  const mainRoute = displayedRoute.mealsOnRoad ? routeData?.routeViaMeals : routeData?.route
+  const mainSource = displayedRoute.mealsOnRoad
+    ? routeData?.routeViaMealsSource || mainRoute?.properties?.source
+    : routeSource
+  const usesRoadGeometry = routePayloadValid && apiRouteSafeForPreview
+    && !displayedRoute.approximateMeals && mainSource === 'geoapify'
+    && routeGeometryToLatLngs(mainRoute).length >= 2
+  const departure = routePayloadValid ? routeData?.legs?.toFirst : null
+  const usesRoadDeparture = departure?.routeSource === 'geoapify'
+    && routeGeometryToLatLngs(departure.route).length >= 2
+  const totals = useMemo(() => measureDisplayedRoute([
+    {
+      positions: showAccommodationRoutes ? legToFirstPositions : [],
+      durationSeconds: usesRoadDeparture ? departure.route.properties?.duration_s : null,
+    },
+    {
+      positions: displayedRoute.positions,
+      durationSeconds: usesRoadGeometry ? mainRoute.properties?.duration_s : null,
+    },
+  ]), [showAccommodationRoutes, legToFirstPositions, usesRoadDeparture, departure,
+    displayedRoute.positions, usesRoadGeometry, mainRoute])
+  const distanceLabel = totals.meters > 0 ? formatRouteDistance(totals.meters) : null
+  const durationLabel = totals.seconds > 0 ? formatRouteDuration(Math.max(60, totals.seconds)) : null
+  const showStraightHint = (displayedRoute.positions.length >= 2 && !usesRoadGeometry)
+    || (showAccommodationRoutes && legToFirstPositions.length >= 2 && !usesRoadDeparture)
+  const impreciseMarkers = [...markers, ...(showMealsOnMap ? visibleMealMarkers : [])]
+    .filter(marker => marker.usedFallback)
+  const unlocatedStops = routePayloadValid && apiRouteSafeForPreview ? routeData?.skipped || [] : []
   const highlightedMealMarker = useMemo(() => {
     if (highlightedMealSlotKey == null) return null
     return (
@@ -1898,7 +1911,7 @@ export function ItineraryDayMap({
               <span className="text-text-secondary mx-1.5">·</span>
             ) : null}
             {durationLabel ? (
-              <span className="text-text-secondary">{durationLabel} a pé</span>
+              <span className="text-text-secondary">{totals.estimated ? '≈ ' : ''}{durationLabel} a pé</span>
             ) : null}
             {!distanceLabel && !durationLabel ? (
               <span className="text-text-secondary">
@@ -1910,11 +1923,11 @@ export function ItineraryDayMap({
                   : ''}
               </span>
             ) : null}
-            {showStraightHint || displayedRoute.approximateMeals ? (
+            {showStraightHint ? (
               <p className="text-[10px] text-amber-700 dark:text-amber-300 mt-0.5 m-0">
-                Trajeto aproximado (linha reta)
+                Inclui trechos aproximados
               </p>
-            ) : routePayloadValid && routeSource === 'geoapify' ? (
+            ) : usesRoadGeometry || (showAccommodationRoutes && usesRoadDeparture) ? (
               <p className="text-[10px] text-text-secondary mt-0.5 m-0">Rota a pé (Geoapify)</p>
             ) : null}
           </div>
@@ -1923,10 +1936,20 @@ export function ItineraryDayMap({
               Várias paradas no mesmo ponto
             </div>
           ) : null}
-          {warnings.includes('geocode_fallback_coordinates') ? (
-            <div className="rounded-lg bg-amber-500/15 border border-amber-500/30 px-2 py-1 text-[10px] text-amber-900 dark:text-amber-200 max-w-[11rem]">
-              Algumas paradas sem coordenadas precisas
-            </div>
+          {impreciseMarkers.length || unlocatedStops.length ? (
+            <details className="pointer-events-auto max-w-[16rem] rounded-lg border border-amber-500/40 bg-white px-2.5 py-1.5 text-xs text-amber-900 shadow dark:bg-card-dark dark:text-amber-200">
+              <summary className="cursor-pointer font-semibold">
+                Localização a conferir ({impreciseMarkers.length + unlocatedStops.length})
+              </summary>
+              <ul className="mt-1 max-h-28 space-y-1 overflow-auto">
+                {impreciseMarkers.map(marker => (
+                  <li key={`approx-${marker.activityId}`}>{marker.name} · localização aproximada</li>
+                ))}
+                {unlocatedStops.map(stop => (
+                  <li key={`missing-${stop.activityId}`}>{stop.name || 'Parada sem nome'} · fora do mapa</li>
+                ))}
+              </ul>
+            </details>
           ) : null}
         </div>
       ) : null}
