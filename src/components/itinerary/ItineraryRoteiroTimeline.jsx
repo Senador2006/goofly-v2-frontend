@@ -45,7 +45,7 @@ export function ItineraryRoteiroTimeline({
           {page.finalizeError ? <p className="mt-2 text-xs text-red-600 dark:text-red-400 leading-relaxed" role="alert">{page.finalizeError}</p> : null}
         </div>
       ) : null}
-      {!modes.hasFullAccess && view.premiumRestriction ? (
+      {view.showPremiumOffer ? (
         <ItineraryPremiumBanner tripId={page.tripId} restriction={view.premiumRestriction} showAdminUnlock={page.isAdmin} onAdminUnlock={page.handleAdminUnlock} />
       ) : null}
       {view.isSelectedDayPremiumLockedUi ? (
@@ -56,10 +56,10 @@ export function ItineraryRoteiroTimeline({
             {view.selectedDayPremium?.totalOnDay === 1 ? (
               <>Há <span className="font-semibold">1 parada</span> planejada neste dia dentro do plano completo.</>
             ) : (
-              <>Há <span className="font-semibold">{view.selectedDayPremium?.totalOnDay} paradas</span> neste dia no plano completo — a prévia gratuita inclui apenas o 1º dia do roteiro.</>
+              <>Há <span className="font-semibold">{view.selectedDayPremium?.totalOnDay} paradas</span> planejadas neste dia dentro do plano completo.</>
             )}
           </p>
-          {!modes.isPlanning ? (
+          {!modes.isPlanning && !view.showPremiumOffer ? (
             <Link to={`/pagamento?tripId=${encodeURIComponent(page.tripId)}`}>
               <Button className="mt-5 rounded-full font-bold w-full max-w-[16rem]" size="sm">
                 <Icon name="workspace_premium" />Desbloquear roteiro

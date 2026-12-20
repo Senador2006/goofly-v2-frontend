@@ -123,7 +123,7 @@ export function ItineraryHeader({ view, modes, edit, actions, page }) {
                   </span>
                 )
               ) : null}
-              {!modes.isPlanning && !modes.hasFullAccess && view.activities.length > 0 ? (
+              {!modes.isPlanning && !modes.hasFullAccess && !view.showPremiumOffer && view.activities.length > 0 ? (
                 <Link to={`/pagamento?tripId=${encodeURIComponent(page.tripId)}`} tabIndex={modes.tdvOverlayOpen && !modes.tdvOverlayExitTo ? -1 : undefined} className="shrink-0">
                   <Button size="sm" className="rounded-xl shrink-0" aria-label="Roteiro completo" title="Roteiro completo">
                     <Icon name="workspace_premium" />
