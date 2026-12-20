@@ -64,7 +64,7 @@ export const tripService = {
       .then((res) => res.body?.data ?? res.data?.data ?? res.data),
   getItineraryRoute: (
     tripId,
-    { day = 1, profile = 'foot-walking', selectedMealIds = null, routeMeals = true } = {},
+    { day = 1, profile = 'foot-walking', selectedMealIds = null, routeMeals = true, compareTransport = null } = {},
   ) => {
     const mealIds = routeMeals ? selectedMealIdsQuery(selectedMealIds) : ''
     return api
@@ -74,6 +74,7 @@ export const tripService = {
           profile,
           ...(mealIds ? { mealIds } : {}),
           ...(routeMeals ? {} : { routeMeals: '0' }),
+          ...(compareTransport ? { compareFrom: compareTransport.fromId, compareTo: compareTransport.toId } : {}),
           _t: Date.now(),
         },
         headers: { 'Cache-Control': 'no-cache' },
