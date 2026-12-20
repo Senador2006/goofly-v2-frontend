@@ -10,3 +10,8 @@ export function accountWallPath(returnTo) {
   const target = safeReturnTo(returnTo, '/dashboard')
   return `/login?returnTo=${encodeURIComponent(target)}`
 }
+
+export function checkoutTripFromReturnTo(returnTo) {
+  const target = new URL(safeReturnTo(returnTo), 'https://goofly.invalid')
+  return target.pathname === '/pagamento' ? target.searchParams.get('tripId') : null
+}

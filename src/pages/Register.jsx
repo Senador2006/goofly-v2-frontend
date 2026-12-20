@@ -7,7 +7,8 @@ import { PasswordMatchHint, PasswordRequirements } from '../components/auth/Pass
 import { TurnstileWidget } from '../components/auth/TurnstileWidget'
 import { Button } from '../components/common/Button'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
-import { safeReturnTo } from '../utils/accountWall'
+import { checkoutTripFromReturnTo, safeReturnTo } from '../utils/accountWall'
+import { recordPlanningStep } from '../services/planningFunnel'
 import { trackMetaEvent } from '../utils/metaPixel'
 import {
   PASSWORD_MISMATCH_MESSAGE,
@@ -31,6 +32,7 @@ export function Register() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const returnTo = safeReturnTo(searchParams.get('returnTo'))
+  const checkoutTripId = checkoutTripFromReturnTo(returnTo)
   const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY || ''
 
   const confirmMatches = passwordsMatch(password, confirmPassword)
@@ -68,6 +70,7 @@ export function Register() {
     try {
       // confirmPassword é só checagem de digitação no cliente — não vai para a API.
       await register(name, email, password, captchaToken)
+      if (checkoutTripId) void recordPlanningStep({ stage: 'checkout_account', tripId: checkoutTripId, method: 'register' })
       trackMetaEvent('CompleteRegistration', { status: true, content_name: 'goofly_signup' })
       navigate(searchParams.get('returnTo') ? returnTo : '/dashboard')
     } catch (err) {

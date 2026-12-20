@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
+import { recordPlanningStep } from '../services/planningFunnel'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/common/Icon'
 import { Button } from '../components/common/Button'
@@ -475,6 +476,14 @@ export function Pagamento() {
     // Só remonta quando o usuário abre o Brick de novo — callbacks via refs.
   }, [showBrick])
 
+  const canPay = Boolean(tripId) && !isSelectedUnlocked && planningAmount != null && !priceLoading
+  const hasPayableTrip = !tripsLoading && !tripsError && canPay && Boolean(selectedTrip)
+  useEffect(() => {
+    if (hasPayableTrip && !isAdmin) {
+      void recordPlanningStep({ stage: 'checkout_continued', tripId })
+    }
+  }, [hasPayableTrip, isAdmin, tripId])
+
   if (success) {
     return (
       <div className="mobile-task-shell min-h-[60vh] flex flex-col items-center justify-center py-6">
@@ -517,8 +526,6 @@ export function Pagamento() {
       </div>
     )
   }
-
-  const canPay = Boolean(tripId) && !isSelectedUnlocked && planningAmount != null && !priceLoading
 
   if (pixPending) {
     const qrSrc = pixPending.qr_code_base64

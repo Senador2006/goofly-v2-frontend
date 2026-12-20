@@ -8,10 +8,43 @@ const stages = [
   ['checkout', 'Chegou à etapa de pagamento'],
   ['paid', 'Pagamento aprovado'],
 ]
+const loginStages = [
+  ['checkout_login', 'Chegou ao login'],
+  ['checkout_account', 'Entrou ou criou conta'],
+  ['checkout_continued', 'Seguiu para o pagamento'],
+]
 
 const fieldClass = 'rounded-lg border border-border-light bg-background-light px-3 py-2 text-sm dark:border-border-dark dark:bg-card-dark dark:text-white'
 const integer = new Intl.NumberFormat('pt-BR')
 const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 })
+
+function FunnelRows({ counts, rows, baseline }) {
+  return (
+    <ol className="divide-y divide-border-light dark:divide-border-dark">
+      {rows.map(([key, label], index) => {
+        const count = counts[key] ?? 0
+        const previous = index > 0 ? counts[rows[index - 1][0]] : 0
+        const share = baseline ? count / baseline : 0
+        return (
+          <li key={key} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-5">
+            <div className="flex items-center justify-between gap-2 text-sm text-foreground dark:text-white">
+              <span>{label}</span>
+              <strong className="tabular-nums">{integer.format(count)}</strong>
+            </div>
+            <div>
+              <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
+                <div className="h-full rounded-full bg-primary" style={{ width: (share * 100) + '%' }} />
+              </div>
+              {previous > 0 && (
+                <p className="mt-1 text-xs text-text-secondary">{percent.format(count / previous)} avançaram · {integer.format(previous - count)} ainda não avançaram</p>
+              )}
+            </div>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
 
 export function PlanningFunnel() {
   const [days, setDays] = useState('30')
@@ -66,30 +99,18 @@ export function PlanningFunnel() {
         {!current && <p className="text-sm text-text-secondary">Carregando funil…</p>}
         {current && !counts && <p className="text-sm text-red-600 dark:text-red-400">Não foi possível carregar o funil.</p>}
         {counts?.started === 0 && <p className="mb-3 text-sm text-text-secondary">Nenhuma tentativa para estes filtros.</p>}
-        {counts && (
-          <ol className="divide-y divide-border-light dark:divide-border-dark">
-            {stages.map(([key, label], index) => {
-              const count = counts[key]
-              const previous = index > 0 ? counts[stages[index - 1][0]] : 0
-              const share = counts.started ? count / counts.started : 0
-              return (
-                <li key={key} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-5">
-                  <div className="flex items-center justify-between gap-2 text-sm text-foreground dark:text-white">
-                    <span>{label}</span>
-                    <strong className="tabular-nums">{integer.format(count)}</strong>
-                  </div>
-                  <div>
-                    <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
-                      <div className="h-full rounded-full bg-primary" style={{ width: (share * 100) + '%' }} />
-                    </div>
-                    {previous > 0 && (
-                      <p className="mt-1 text-xs text-text-secondary">{percent.format(count / previous)} avançaram · {integer.format(previous - count)} ainda não avançaram</p>
-                    )}
-                  </div>
-                </li>
-              )
-            })}
-          </ol>
+        {counts && <FunnelRows counts={counts} rows={stages} baseline={counts.started} />}
+        {counts?.checkout_login != null && (
+          <section aria-labelledby="checkout-login-title" className="mt-5 rounded-xl border border-border-light p-4 dark:border-border-dark">
+            <h3 id="checkout-login-title" className="text-base font-bold text-foreground dark:text-white">Login no pagamento</h3>
+            <p className="mt-1 text-sm text-text-secondary">Tentativas de visitantes que abriram a tela de login ao seguir para o pagamento.</p>
+            <FunnelRows counts={counts} rows={loginStages} baseline={counts.checkout_login} />
+            {counts.checkout_account > 0 && (
+              <p className="mt-2 text-xs text-text-secondary">
+                E-mail e senha {integer.format(counts.checkout_login_method)} · Cadastro {integer.format(counts.checkout_register_method)} · Google {integer.format(counts.checkout_google_method)}
+              </p>
+            )}
+          </section>
         )}
       </div>
       <p className="mt-4 text-xs text-text-secondary">O período considera a data de início de cada tentativa. Dados coletados a partir da ativação.</p>
