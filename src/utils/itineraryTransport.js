@@ -57,6 +57,8 @@ export function buildTransportLegs(stops) {
     if (meters < 10) continue
     legs.push({
       id: `${from.activityId}:${to.activityId}`,
+      fromId: from.activityId,
+      toId: to.activityId,
       label: `${from.name} → ${to.name}`,
       from: from.coords,
       to: to.coords,

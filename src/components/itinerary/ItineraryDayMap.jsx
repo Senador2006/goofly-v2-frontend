@@ -1983,7 +1983,19 @@ export function ItineraryDayMap({
             </details>
           ) : null}
           {forwardPositions.length >= 2 ? (
-            <ItineraryTransportTips key={dayNum} destination={destination} legs={transportLegs} totalSeconds={totals.seconds} />
+            <ItineraryTransportTips
+              key={dayNum}
+              destination={destination}
+              legs={transportLegs}
+              totalSeconds={totals.seconds}
+              canCompare={routeData?.transportAvailable === true && !preferLocalRoute}
+              compare={leg => tripService.getItineraryRoute(tripId, {
+                day: dayNum,
+                selectedMealIds,
+                routeMeals: showMealsOnMap,
+                compareTransport: leg,
+              }).then(data => data?.transportComparison)}
+            />
           ) : null}
         </div>
       ) : null}
