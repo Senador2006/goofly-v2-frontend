@@ -30,6 +30,7 @@ export function ItineraryMobileMapDrawer({
   onOpenChange,
   tripId,
   day,
+  destination,
   days = [],
   activities,
   timelineActivities = [],
@@ -203,6 +204,7 @@ export function ItineraryMobileMapDrawer({
           <ItineraryDayMap
             tripId={tripId}
             day={day}
+            destination={destination}
             days={days}
             activities={activities}
             timelineActivities={timelineActivities}
