@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { RoteiroModifyPanel } from '../components/itinerary/RoteiroModifyPanel'
 import { ItineraryMobileMapDrawer } from '../components/itinerary/ItineraryMobileMapDrawer'
@@ -26,6 +26,7 @@ import { useItineraryDayView } from '../hooks/useItineraryDayView'
 import { useRoteiroEditSession } from '../hooks/useRoteiroEditSession'
 import { useT } from '../i18n'
 import { hasItineraryFullAccess } from '../utils/planningAccess'
+import { recordPlanningStep } from '../services/planningFunnel'
 
 export function Itinerary() {
   const { tripId } = useParams()
@@ -126,6 +127,11 @@ export function Itinerary() {
   })
   setModeRef.current = modes.setMode
   closeTdvOverlayRef.current = modes.closeTdvOverlay
+  const hasVisiblePreview = !loading && !itineraryLoading && !itineraryError
+    && !modes.isPlanning && !modes.tdvUiActive && modes.mode === MODE_ROTEIRO && Boolean(itinerary?.activities?.length)
+  useEffect(() => {
+    if (tripId && hasVisiblePreview) void recordPlanningStep({ stage: 'preview', tripId })
+  }, [tripId, hasVisiblePreview])
 
   const view = useItineraryDayView({
     trip,

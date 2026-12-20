@@ -1,4 +1,7 @@
 import { useLocation } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import { getPlanningAttempt, recordPlanningStep, clearPlanningAttempt } from '../services/planningFunnel'
+import { resolveFunnelOrigin } from '../utils/funnelOrigin'
 import { Header } from '../components/layout/Header'
 import { AccommodationReplaceConfirmDialog } from '../components/itinerary/AccommodationReplaceConfirmDialog'
 import { NewTripFormAlerts } from '../components/planning/newTrip/NewTripFormAlerts'
@@ -17,13 +20,19 @@ import { resolveLandingDestination } from '../utils/landingDestination'
 export function NewTrip() {
   const { search } = useLocation()
   const initialDestination = resolveLandingDestination(search)
-  return <NewTripForm key={initialDestination?.city || ''} initialDestination={initialDestination} />
+  const origin = resolveFunnelOrigin(search, document.referrer, initialDestination)
+  return <NewTripForm key={`${origin}:${initialDestination?.city || ''}`} initialDestination={initialDestination} origin={origin} />
 }
 
-function NewTripForm({ initialDestination }) {
+function NewTripForm({ initialDestination, origin }) {
   useDocumentTitle('Nova viagem')
   const maps = useGoogleMapsProbe()
   const wizard = useNewTripWizard(maps, initialDestination)
+  const attemptRef = useRef(null)
+  useEffect(() => {
+    attemptRef.current ??= getPlanningAttempt(origin)
+    void recordPlanningStep({ stage: 'started', ...attemptRef.current })
+  }, [origin])
   const createTrip = useCreateTrip({
     step: wizard.step,
     setStep: wizard.setStep,
@@ -33,6 +42,12 @@ function NewTripForm({ initialDestination }) {
     clearFormErrors: wizard.clearFormErrors,
     setApiError: wizard.setApiError,
     errorBannerRef: wizard.errorBannerRef,
+    onCreated: tripId => {
+      const attempt = attemptRef.current
+      if (!attempt) return
+      void recordPlanningStep({ stage: 'submitted', ...attempt, tripId })
+      clearPlanningAttempt(attempt)
+    },
   })
   const navProps = {
     step: wizard.step,

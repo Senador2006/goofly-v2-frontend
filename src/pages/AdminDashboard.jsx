@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { adminService } from '../services/adminService'
+import { PlanningFunnel } from '../components/admin/PlanningFunnel'
 import { LoadingSpinner } from '../components/common/LoadingSpinner'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useAuth } from '../context/AuthContext'
@@ -90,6 +91,8 @@ export function AdminDashboard() {
           <MetricCard label="Likes (Tinder)" value={metrics?.engagement?.likes_total ?? '—'} />
           <MetricCard label="Dislikes (Tinder)" value={metrics?.engagement?.dislikes_total ?? '—'} />
         </div>
+
+        <PlanningFunnel />
 
         {metrics?.trips?.by_status && Object.keys(metrics.trips.by_status).length > 0 && (
           <div className="rounded-2xl border border-border-light dark:border-border-dark p-5">

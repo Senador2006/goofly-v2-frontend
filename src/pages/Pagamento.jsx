@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext'
 import { userService } from '../services/userService'
 import { paymentService } from '../services/paymentService'
 import { tripService } from '../services/tripService'
+import { recordPlanningStep } from '../services/planningFunnel'
 import { hasTripPlanningUnlocked } from '../utils/planningAccess'
 import { createLogger } from '../utils/logger'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -623,6 +624,7 @@ export function Pagamento() {
   }
 
   const startCheckout = () => {
+    if (tripId) void recordPlanningStep({ stage: 'checkout', tripId })
     trackMetaEvent('InitiateCheckout', {
       value: planningAmount,
       currency: 'BRL',

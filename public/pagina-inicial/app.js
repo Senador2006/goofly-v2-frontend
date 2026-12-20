@@ -86,7 +86,7 @@ select('.close').onclick = () => dialog.close();
 select('#back').onclick = () => showStep(step - 1);
 select('#next').onclick = () => {
   if (step < steps.length - 1) showStep(step + 1);
-  else window.top.location.assign('/trips/new');
+  else window.top.location.assign('/trips/new?origem=home');
 };
 dialog.addEventListener('click', event => {
   if (event.target !== dialog) return;

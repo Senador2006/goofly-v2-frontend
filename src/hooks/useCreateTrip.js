@@ -17,6 +17,7 @@ export function useCreateTrip({
   clearFormErrors,
   setApiError,
   errorBannerRef,
+  onCreated,
 }) {
   const navigate = useNavigate()
   const [loading, setLoading] = useState(false)
@@ -59,6 +60,7 @@ export function useCreateTrip({
         idempotencyKey: createIdempotencyKeyRef.current,
       })
       if (ac.signal.aborted) return
+      onCreated?.(trip.id)
       const dest = payload.destinations?.[0]
       const destLabel = dest ? [dest.city, dest.country].filter(Boolean).join(', ') : undefined
       trackMetaEvent('Lead', {
