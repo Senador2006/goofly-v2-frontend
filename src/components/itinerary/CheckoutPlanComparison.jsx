@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Icon } from '../common/Icon'
 import './checkout-plan-comparison.css'
 
@@ -33,7 +32,6 @@ function PlanDemo({ complete }) {
 }
 
 export function CheckoutPlanComparison() {
-  const [play, setPlay] = useState(0)
   return (
     <section className="checkout-compare" aria-labelledby="checkout-compare-title">
       <div className="checkout-compare__heading">
@@ -41,11 +39,8 @@ export function CheckoutPlanComparison() {
           <h2 id="checkout-compare-title">Veja o que muda na sua viagem</h2>
           <p>Os dois planos no mesmo exemplo de Paris</p>
         </div>
-        <button type="button" onClick={() => setPlay(value => value + 1)} aria-label="Rever animações da comparação">
-          <Icon name="replay" aria-hidden="true" />
-        </button>
       </div>
-      <div key={play} className="checkout-compare__grid">
+      <div className="checkout-compare__grid">
         <PlanDemo complete={false} />
         <PlanDemo complete />
       </div>
