@@ -9,7 +9,7 @@ import {
 import { stepErrorKey } from '../utils/newTripStep1Validation'
 import { useNewTripForm } from './useNewTripForm'
 
-export function useNewTripWizard({ mapsReady, mapsUnavailable }) {
+export function useNewTripWizard({ mapsReady, mapsUnavailable }, initialDestination) {
   const [step, setStep] = useState(1)
   const [maxReachedStep, setMaxReachedStep] = useState(1)
   const [errors, setErrors] = useState([])
@@ -33,7 +33,7 @@ export function useNewTripWizard({ mapsReady, mapsUnavailable }) {
     })
   }
 
-  const form = useNewTripForm({ showStepErrors, clearFormErrors, clearApiError })
+  const form = useNewTripForm({ showStepErrors, clearFormErrors, clearApiError, initialDestination })
   const { formData, formDataRef, setFormData } = form
   const step1Options = () => ({
     requirePlaceSelection: !mapsUnavailable,

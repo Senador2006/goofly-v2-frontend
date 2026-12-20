@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom'
 import { Header } from '../components/layout/Header'
 import { AccommodationReplaceConfirmDialog } from '../components/itinerary/AccommodationReplaceConfirmDialog'
 import { NewTripFormAlerts } from '../components/planning/newTrip/NewTripFormAlerts'
@@ -11,11 +12,18 @@ import { useCreateTrip } from '../hooks/useCreateTrip'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useGoogleMapsProbe } from '../hooks/useGoogleMapsProbe'
 import { useNewTripWizard } from '../hooks/useNewTripWizard'
+import { resolveLandingDestination } from '../utils/landingDestination'
 
 export function NewTrip() {
+  const { search } = useLocation()
+  const initialDestination = resolveLandingDestination(search)
+  return <NewTripForm key={initialDestination?.city || ''} initialDestination={initialDestination} />
+}
+
+function NewTripForm({ initialDestination }) {
   useDocumentTitle('Nova viagem')
   const maps = useGoogleMapsProbe()
-  const wizard = useNewTripWizard(maps)
+  const wizard = useNewTripWizard(maps, initialDestination)
   const createTrip = useCreateTrip({
     step: wizard.step,
     setStep: wizard.setStep,
