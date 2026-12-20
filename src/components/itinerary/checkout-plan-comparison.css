@@ -18,20 +18,6 @@
 }
 .checkout-compare__heading h2, .checkout-benefits h3 { font-size: 1rem; font-weight: 800; }
 .checkout-compare__heading p { margin-top: .2rem; font-size: .78rem; color: var(--checkout-muted); }
-.checkout-compare__heading button {
-  display: grid;
-  place-items: center;
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
-  flex: none;
-  border: 1px solid var(--checkout-line);
-  border-radius: 50%;
-  color: var(--checkout-accent);
-}
-.checkout-compare__heading button:focus-visible {
-  outline: 2px solid var(--checkout-accent);
-  outline-offset: 2px;
-}
 .checkout-compare__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -127,5 +113,4 @@
 @keyframes checkout-arrive { from { opacity: 0; transform: translateY(5px); } }
 @media (prefers-reduced-motion: reduce) {
   .checkout-plan__days::after, .checkout-plan__day--next { animation: none; }
-  .checkout-compare__heading button { visibility: hidden; }
 }
