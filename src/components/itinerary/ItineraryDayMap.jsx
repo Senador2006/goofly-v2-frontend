@@ -3,6 +3,9 @@ import L from 'leaflet'
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { tripService } from '../../services/tripService'
+import { sortDayActivities } from '../../utils/itineraryDayHelpers'
+import { buildTransportLegs } from '../../utils/itineraryTransport'
+import { ItineraryTransportTips } from './ItineraryTransportTips'
 import {
   readLatLng,
   formatRouteDistance,
@@ -941,6 +944,7 @@ export function clearItineraryRouteCache(tripId) {
 export function ItineraryDayMap({
   tripId,
   day,
+  destination,
   days: prefetchDaysProp = [],
   activities = [],
   timelineActivities = [],
@@ -1433,6 +1437,33 @@ export function ItineraryDayMap({
   const impreciseMarkers = [...markers, ...(showMealsOnMap ? visibleMealMarkers : [])]
     .filter(marker => marker.usedFallback)
   const unlocatedStops = routePayloadValid && apiRouteSafeForPreview ? routeData?.skipped || [] : []
+  const transportLegs = useMemo(() => {
+    if (!routePayloadValid || routeMealSig !== mealSelectionSig) return []
+    const dayStops = timelineActivities.length ? timelineActivities : activities
+    const markersById = new Map(
+      [...markers, ...(showMealsOnMap ? visibleMealMarkers : [])].map(marker => [String(marker.activityId), marker]),
+    )
+    const activeMealIds = new Set((routeData?.routedMealIds || []).map(String))
+    const candidateIds = new Set(markers.map(marker => String(marker.activityId)))
+    if (showMealsOnMap) {
+      for (const id of activeMealIds) candidateIds.add(id)
+    }
+    for (const stop of routeData?.skipped || []) candidateIds.add(String(stop.activityId))
+    const orderedStops = sortDayActivities(dayStops)
+      .map(activity => String(activity.id ?? activity.placeId ?? activity.place_id ?? ''))
+      .filter(id => candidateIds.has(id))
+      .map(id => markersById.get(id))
+    if (showAccommodationRoutes && legToFirstPositions.length >= 2 && primaryAccommodation?.coords) {
+      orderedStops.unshift({
+        ...primaryAccommodation,
+        name: accommodationDisplayLabel(primaryAccommodation),
+        activityId: `home-${primaryAccommodation.id}`,
+      })
+    }
+    return buildTransportLegs(orderedStops)
+  }, [routePayloadValid, routeMealSig, mealSelectionSig, timelineActivities, activities,
+    markers, showMealsOnMap, visibleMealMarkers, routeData, showAccommodationRoutes,
+    legToFirstPositions, primaryAccommodation])
   const highlightedMealMarker = useMemo(() => {
     if (highlightedMealSlotKey == null) return null
     return (
@@ -1950,6 +1981,9 @@ export function ItineraryDayMap({
                 ))}
               </ul>
             </details>
+          ) : null}
+          {forwardPositions.length >= 2 ? (
+            <ItineraryTransportTips key={dayNum} destination={destination} legs={transportLegs} totalSeconds={totals.seconds} />
           ) : null}
         </div>
       ) : null}

@@ -284,6 +284,7 @@ export function Itinerary() {
                   onOpenChange={mapUi.setMobileMapOpen}
                   tripId={tripId}
                   day={view.effectiveSelectedDay}
+                  destination={view.selectedDayDest}
                   days={view.days}
                   activities={view.dayRouteActivities}
                   timelineActivities={view.dayActivities}
