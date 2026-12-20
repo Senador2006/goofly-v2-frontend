@@ -129,6 +129,8 @@ export function useItineraryDayView({
       selectedDayDest,
       trackedMapHighlight: trackedMapIndex >= 0 ? trackedMapIndex : null,
       premiumRestriction,
+      showPremiumOffer: showRoteiroSidebar && !isPlanning && !hasFullAccess
+        && (premiumRestriction?.total ?? 0) > (premiumRestriction?.visible ?? 0),
       previewDayMapsReady,
       selectedDayPremium,
       isSelectedDayPremiumLockedUi,
