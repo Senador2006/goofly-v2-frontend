@@ -2,6 +2,7 @@ import api from './api'
 import { trackGaEvent } from '../utils/googleAnalytics'
 
 const key = 'goofly:planning-funnel-attempt'
+let pendingStep = Promise.resolve()
 
 export function getPlanningAttempt(origin) {
   let previous
@@ -18,7 +19,12 @@ export function clearPlanningAttempt(attempt) {
   } catch { /* storage unavailable */ }
 }
 
-export async function recordPlanningStep(event) {
+export function recordPlanningStep(event) {
+  pendingStep = pendingStep.then(() => sendPlanningStep(event))
+  return pendingStep
+}
+
+async function sendPlanningStep(event) {
   try {
     const response = await api.post('/trips/funnel/events', event, { timeout: 8000, _skipAuthRetry: true })
     if (response.body?.data?.recorded) {

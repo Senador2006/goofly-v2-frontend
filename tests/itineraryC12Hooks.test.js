@@ -40,7 +40,13 @@ test('C12: useFinalizeTdv — inFlight + sessionStorage resume + poll optimizer'
   assert.match(finalizeHookSrc, /pollItineraryUntilOptimizerReady/)
   assert.match(finalizeHookSrc, /finalizeResumeKey/)
   assert.match(finalizeHookSrc, /onSuccess\?\.\(/)
-  assert.match(finalizeHookSrc, /accountWallPath\(`\/trips\/\$\{tripId\}\/itinerary\?tab=tdv`\)/)
+})
+
+test('visitante pode finalizar o roteiro grátis e o pagamento exige conta', () => {
+  const appSrc = readFileSync(join(root, 'src/App.jsx'), 'utf8')
+  assert.match(finalizeHookSrc, /tripService\.finalizeTdvPlanning\(tripId\)/)
+  assert.doesNotMatch(finalizeHookSrc, /accountWallPath/)
+  assert.match(appSrc, /path="\/pagamento" element=\{<RegisteredRoute trackCheckout>/)
 })
 
 test('C12: usePlanningModes — unlocked=1, tab=tdv, overlay timers, tab guards', () => {

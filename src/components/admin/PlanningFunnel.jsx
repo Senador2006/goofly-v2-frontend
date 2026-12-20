@@ -5,7 +5,7 @@ const stages = [
   ['started', 'Abriu o planejamento'],
   ['submitted', 'Criou a viagem'],
   ['preview', 'Visualizou o roteiro'],
-  ['checkout', 'Clicou em Pagar agora'],
+  ['checkout', 'Chegou à etapa de pagamento'],
   ['paid', 'Pagamento aprovado'],
 ]
 

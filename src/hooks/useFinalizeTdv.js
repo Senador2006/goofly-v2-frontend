@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { tripService } from '../services/tripService'
 import { clearItineraryRouteCache } from '../components/itinerary/ItineraryDayMap'
 import {
@@ -14,7 +13,6 @@ import {
   pollItineraryUntilOptimizerReady,
 } from '../utils/optimizerPollHelpers'
 import { useAuth } from '../context/AuthContext'
-import { accountWallPath } from '../utils/accountWall'
 
 /**
  * Finalize TDV → optimize + resume pós-refresh (sessionStorage).
@@ -52,7 +50,10 @@ export function useFinalizeTdv({
   const [finalizeResumeKey, setFinalizeResumeKey] = useState(0)
   const finalizeInFlightRef = useRef(false)
   const { isGuest } = useAuth()
-  const navigate = useNavigate()
+  const retryOptimize = useCallback(
+    (id) => isGuest ? undefined : tripService.optimizeItinerary(id),
+    [isGuest],
+  )
 
   const applyFinalizeSuccess = useCallback(
     (tripData, itineraryData) => {
@@ -77,10 +78,6 @@ export function useFinalizeTdv({
 
   const handleFinalizeTdv = useCallback(async () => {
     if (!tripId || finalizeInFlightRef.current) return
-    if (isGuest) {
-      navigate(accountWallPath(`/trips/${tripId}/itinerary?tab=tdv`))
-      return
-    }
     finalizeInFlightRef.current = true
     onBeforeFinalize?.()
     markFinalizeTdvSession(tripId)
@@ -94,7 +91,7 @@ export function useFinalizeTdv({
           tripId,
           (id, opts) => tripService.getItinerary(id, opts),
           {
-            retryOptimize: (id) => tripService.optimizeItinerary(id),
+            retryOptimize,
             intervalMs: 4000,
             expectOptimization: true,
           },
@@ -112,7 +109,7 @@ export function useFinalizeTdv({
       finalizeInFlightRef.current = false
       setFinalizingTdv(false)
     }
-  }, [tripId, applyFinalizeSuccess, onBeforeFinalize, isGuest, navigate])
+  }, [tripId, applyFinalizeSuccess, onBeforeFinalize, retryOptimize])
 
   const requestFinalizeTdv = useCallback(() => {
     if (!hasFullAccess) {
@@ -138,7 +135,7 @@ export function useFinalizeTdv({
               tripId,
               (id, opts) => tripService.getItinerary(id, opts),
               {
-                retryOptimize: (id) => tripService.optimizeItinerary(id),
+                retryOptimize,
                 intervalMs: 4000,
                 expectOptimization: true,
               },
@@ -187,7 +184,7 @@ export function useFinalizeTdv({
                 tripId,
                 (id, opts) => tripService.getItinerary(id, opts),
                 {
-                  retryOptimize: (id) => tripService.optimizeItinerary(id),
+                retryOptimize,
                   intervalMs: 4000,
                   expectOptimization: true,
                 },
@@ -209,7 +206,7 @@ export function useFinalizeTdv({
     }
     // itinerary só como cache no atalho `ativa`; poll é guiado por session + status.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tripId, trip, loading, applyFinalizeSuccess, finalizeResumeKey])
+  }, [tripId, trip, loading, applyFinalizeSuccess, finalizeResumeKey, retryOptimize])
 
   return {
     finalizingTdv,

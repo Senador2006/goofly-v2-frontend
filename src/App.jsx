@@ -9,6 +9,7 @@ import { ResetPassword } from './pages/ResetPassword'
 import { AdminRoute } from './components/AdminRoute'
 import { LoadingSpinner } from './components/common/LoadingSpinner'
 import { RouteErrorBoundary } from './components/common/ErrorBoundary'
+import { recordPlanningStep } from './services/planningFunnel'
 
 import Landing from './pages/Landing'
 const Dashboard = lazy(() =>
@@ -90,9 +91,13 @@ function SessionRoute({ children }) {
   return children
 }
 
-function RegisteredRoute({ children }) {
-  const { isRegistered, loading } = useAuth()
+function RegisteredRoute({ children, trackCheckout = false }) {
+  const { isAuthenticated, isRegistered, loading } = useAuth()
   const location = useLocation()
+  const tripId = trackCheckout ? new URLSearchParams(location.search).get('tripId') : null
+  useEffect(() => {
+    if (!loading && isAuthenticated && tripId) void recordPlanningStep({ stage: 'checkout', tripId })
+  }, [isAuthenticated, loading, tripId])
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background-light dark:bg-background-dark">
@@ -205,7 +210,7 @@ export default function App() {
           <Route path="/trips" element={<TripList />} />
           <Route path="/trips/new" element={<NewTrip />} />
           <Route path="/trips/:tripId/itinerary" element={<Itinerary />} />
-          <Route path="/pagamento" element={<RegisteredRoute><Pagamento /></RegisteredRoute>} />
+          <Route path="/pagamento" element={<RegisteredRoute trackCheckout><Pagamento /></RegisteredRoute>} />
           <Route path="/discover" element={<Discover />} />
           <Route path="/memories" element={<RegisteredRoute><Memories /></RegisteredRoute>} />
           <Route path="/settings" element={<RegisteredRoute><Settings /></RegisteredRoute>} />
