@@ -34,6 +34,7 @@ function NewTripForm({ initialDestination, origin }) {
     void recordPlanningStep({ stage: 'started', ...attemptRef.current })
   }, [origin])
   const createTrip = useCreateTrip({
+    createKey: wizard.createKey,
     step: wizard.step,
     setStep: wizard.setStep,
     formDataRef: wizard.formDataRef,
@@ -43,6 +44,7 @@ function NewTripForm({ initialDestination, origin }) {
     setApiError: wizard.setApiError,
     errorBannerRef: wizard.errorBannerRef,
     onCreated: tripId => {
+      wizard.completeDraft()
       const attempt = attemptRef.current
       if (!attempt) return
       void recordPlanningStep({ stage: 'submitted', ...attempt, tripId })

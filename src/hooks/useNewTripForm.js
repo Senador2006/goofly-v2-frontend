@@ -6,8 +6,8 @@ import {
 import { suggestStayWindowAllowingOverlap } from '../utils/accommodationStayContract'
 import { applyDestinationDateRules, generateId } from '../utils/newTripFormHelpers'
 
-export function useNewTripForm({ showStepErrors, clearFormErrors, clearApiError, initialDestination }) {
-  const [formData, setFormData] = useState(() => ({
+export function useNewTripForm({ showStepErrors, clearFormErrors, clearApiError, initialDestination, draft }) {
+  const [formData, setFormData] = useState(() => draft?.formData || ({
     destinations: [{ id: generateId(), city: '', country: '', arrivalDate: '', departureDate: '', order: 1, ...initialDestination }],
     accommodations: [],
     interests: [],

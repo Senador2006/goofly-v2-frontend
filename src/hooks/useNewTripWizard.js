@@ -8,10 +8,15 @@ import {
 } from '../utils/newTripFormValidation'
 import { stepErrorKey } from '../utils/newTripStep1Validation'
 import { useNewTripForm } from './useNewTripForm'
+import { readTripDraft, saveTripDraft, clearTripDraft } from '../utils/newTripDraft'
+import { newCreateIdempotencyKey } from '../utils/newTripFormHelpers'
 
 export function useNewTripWizard({ mapsReady, mapsUnavailable }, initialDestination) {
-  const [step, setStep] = useState(1)
-  const [maxReachedStep, setMaxReachedStep] = useState(1)
+  const [draft] = useState(() => readTripDraft(initialDestination))
+  const createKeyRef = useRef(draft?.createKey || newCreateIdempotencyKey())
+  const draftCompletedRef = useRef(false)
+  const [step, setStep] = useState(draft?.step || 1)
+  const [maxReachedStep, setMaxReachedStep] = useState(draft?.maxReachedStep || 1)
   const [errors, setErrors] = useState([])
   const [apiError, setApiError] = useState(null)
   const [stayNotice, setStayNotice] = useState(null)
@@ -33,8 +38,15 @@ export function useNewTripWizard({ mapsReady, mapsUnavailable }, initialDestinat
     })
   }
 
-  const form = useNewTripForm({ showStepErrors, clearFormErrors, clearApiError, initialDestination })
+  const form = useNewTripForm({ showStepErrors, clearFormErrors, clearApiError, initialDestination, draft })
   const { formData, formDataRef, setFormData } = form
+  useEffect(() => {
+    if (!draftCompletedRef.current) saveTripDraft({ formData, step, maxReachedStep, createKey: createKeyRef.current })
+  }, [formData, step, maxReachedStep])
+  const completeDraft = () => {
+    draftCompletedRef.current = true
+    clearTripDraft()
+  }
   const step1Options = () => ({
     requirePlaceSelection: !mapsUnavailable,
     requireAccommodationCoordinates: mapsReady,
@@ -137,6 +149,8 @@ export function useNewTripWizard({ mapsReady, mapsUnavailable }, initialDestinat
 
   return {
     ...form,
+    createKey: createKeyRef.current,
+    completeDraft,
     step,
     setStep,
     maxReachedStep,
