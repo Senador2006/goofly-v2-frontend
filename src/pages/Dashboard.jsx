@@ -195,8 +195,8 @@ export function Dashboard() {
       <footer className="mt-12 pt-8 border-t border-border-light dark:border-border-dark flex flex-col md:flex-row justify-between items-center gap-4 text-text-secondary text-sm">
         <p>© {new Date().getFullYear()} Goofly Travel Assistance v2.0</p>
         <div className="flex gap-6">
-          <a href="#" className="hover:text-primary transition-colors">Suporte Rápido</a>
-          <a href="#" className="hover:text-primary transition-colors">Privacidade</a>
+          <a href="https://wa.me/5511999937400" target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">Suporte Rápido</a>
+          <a href="/privacidade/" className="hover:text-primary transition-colors">Privacidade</a>
         </div>
       </footer>
     </div>
