@@ -23,22 +23,7 @@
   // Yield before geometry/shader setup so input can be handled during startup.
   const yieldTask = () => new Promise(resolve => setTimeout(resolve, 0));
   await yieldTask();
-  // A small virtual studio gives the visor, metal joints and gold trim distinct reflections.
-  if (!mobile) {
-  const studio = new T.Scene();
-  studio.background = new T.Color(0x535b60);
-  function softbox(x,y,z,w,h,intensity) {
-    const panel = new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({
-      color:new T.Color(intensity,intensity,intensity),side:T.DoubleSide
-    }));
-    panel.position.set(x,y,z); panel.lookAt(0,1,0); studio.add(panel);
-  }
-  softbox(-4,5,3,2.5,5,5); softbox(4,3,1,1.1,4,3); softbox(0,5,-3,5,2,4);
-  const pmrem = new T.PMREMGenerator(renderer);
-  const env = pmrem.fromScene(studio,.035);
-  scene.environment = env.texture; pmrem.dispose();
-  studio.traverse(o => {if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
-  }
+  // Direct studio lights keep highlights without building a reflection cube on load.
   scene.add(new T.HemisphereLight(0xf2faff,0x797361,1.1));
   const key = new T.DirectionalLight(0xfff4de,2.5);
   key.position.set(-4,6,4);scene.add(key);
@@ -46,9 +31,7 @@
   rim.position.set(4,3,-3);scene.add(rim);
 
   function finish(color,metalness,roughness) {
-    return mobile
-      ? new T.MeshPhongMaterial({color,shininess:Math.round(18+(1-roughness)*65),specular:new T.Color(0x858585).multiplyScalar(.35+metalness*.5)})
-      : new T.MeshStandardMaterial({color,metalness,roughness});
+    return new T.MeshPhongMaterial({color,shininess:Math.round(18+(1-roughness)*65),specular:new T.Color(0x858585).multiplyScalar(.35+metalness*.5)});
   }
   const pearl=finish(0xf2f0e8,.44,.28), silver=finish(0xa4afb5,.8,.23);
   const carbon=finish(0x161c23,.48,.37), rubber=finish(0x15171a,.08,.63);
@@ -167,24 +150,62 @@
     oval(hand,side*-.12,.07*dir,.07,.059,.09,.053,rubber).rotation.z=side*.55;
   }
 
+  // Batch stationary pieces by material; the head and eyes retain independent rigs.
+  function batchStatic(root, excluded) {
+    scene.updateMatrixWorld(true);
+    const inverse = root.matrixWorld.clone().invert();
+    const batches = new Map();
+    function collect(node) {
+      if (node === excluded) return;
+      if (node.isMesh) {
+        if (!batches.has(node.material)) batches.set(node.material, []);
+        batches.get(node.material).push(node);
+      }
+      [...node.children].forEach(collect);
+    }
+    [...root.children].forEach(collect);
+    for (const [material, meshes] of batches) {
+      if (meshes.length < 2) continue;
+      const geometries = meshes.map(m => {
+        const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+        return geo.applyMatrix4(new T.Matrix4().multiplyMatrices(inverse, m.matrixWorld));
+      });
+      const merged = new T.BufferGeometry();
+      for (const name of ['position', 'normal', 'uv']) {
+        if (!geometries.every(g => g.getAttribute(name))) continue;
+        const attrs = geometries.map(g => g.getAttribute(name));
+        const array = new Float32Array(attrs.reduce((size, a) => size + a.array.length, 0));
+        let offset = 0;
+        for (const attr of attrs) { array.set(attr.array, offset); offset += attr.array.length; }
+        merged.setAttribute(name, new T.BufferAttribute(array, attrs[0].itemSize));
+      }
+      geometries.forEach(g => g.dispose());
+      meshes.forEach(m => m.removeFromParent());
+      root.add(new T.Mesh(merged, material));
+    }
+  }
+  batchStatic(body, neck);
+  await yieldTask();
+  batchStatic(neck, gaze);
   await yieldTask();
   host.append(canvas);
-  let frame=0,visible=false,paused=false,last=0,elapsed=0;
+  let frame=0,visible=false,paused=false,last=0,blinkTimer=0;
   let yaw=0,pitch=0,gazeX=0,gazeY=0;
-  let blinkAt=3.65;
+  let blinkAt=performance.now()/1000+3.65;
   function draw(now){
+    clearTimeout(blinkTimer);blinkTimer=0;
     frame=0;if(!visible || document.hidden || paused)return;
     // Keep the continuous idle animation light while preserving pointer tracking.
     if (last && now - last < 1000 / (mobile ? 24 : 30) - 1) { requestDraw(); return; }
-    const dt=last?Math.min((now-last)/1000,.05):0;last=now;elapsed+=dt;
+    const dt=last?Math.min((now-last)/1000,.05):.016;last=now;
+    const elapsed=now/1000;
     const calm=reducedMotion.matches;
     const ease=(current,target,speed)=>current+(target-current)*(-Math.expm1(-speed*dt));
     yaw=calm?0:ease(yaw,pilotLook.x*.40,6.7);
     pitch=calm?0:ease(pitch,pilotLook.y*.20,6.3);
     gazeX=calm?0:ease(gazeX,pilotLook.x*.077,14);
     gazeY=calm?0:ease(gazeY,-pilotLook.y*.039,14);
-    const idle=calm?0:Math.sin(elapsed*1.28)*.008;
-    neck.rotation.set(pitch+idle,yaw,-yaw*.10);
+    neck.rotation.set(pitch,yaw,-yaw*.10);
     gaze.position.set(gazeX,gazeY,0);
     const age=elapsed-blinkAt;
     const blink=!calm && age>=0 && age<.23?Math.sin(Math.PI*age/.23)**2:0;
@@ -196,7 +217,12 @@
       host.classList.remove('model-pending');
       host.dispatchEvent(new Event('model-ready'));
     }
-    if(!calm)requestDraw();
+    if (!calm) {
+      const moving=Math.abs(yaw-pilotLook.x*.40)+Math.abs(pitch-pilotLook.y*.20)
+        +Math.abs(gazeX-pilotLook.x*.077)+Math.abs(gazeY+pilotLook.y*.039)>.001;
+      if(moving || (age>=0 && age<=.23))requestDraw();
+      else blinkTimer=setTimeout(requestDraw,Math.max(16,(blinkAt-elapsed)*1000));
+    }
   }
   function requestDraw(){if(!frame && visible && !document.hidden && !paused)frame=requestAnimationFrame(draw);}
   new ResizeObserver(()=>{
@@ -208,8 +234,9 @@
     camera.left=-half*width/height;camera.right=-camera.left;
     camera.updateProjectionMatrix();requestDraw();
   }).observe(host);
-  new IntersectionObserver(([e])=>{visible=e.isIntersecting;last=0;requestDraw();}).observe(host);
-  document.addEventListener('visibilitychange',()=>{last=0;requestDraw();});
+  new IntersectionObserver(([e])=>{visible=e.isIntersecting;last=0;clearTimeout(blinkTimer);if(visible){blinkAt=performance.now()/1000+3.65;requestDraw();}}).observe(host);
+  document.addEventListener('visibilitychange',()=>{last=0;clearTimeout(blinkTimer);if(!document.hidden){blinkAt=performance.now()/1000+3.65;requestDraw();}});
+  host.addEventListener('pilot-look',requestDraw);
   reducedMotion.addEventListener('change',requestDraw);
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();paused=true;host.classList.remove('has-model');});
   canvas.addEventListener('webglcontextrestored',()=>{paused=false;last=0;requestDraw();});

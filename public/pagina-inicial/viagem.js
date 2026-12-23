@@ -12,6 +12,7 @@ let settleTimer = 0;
 function aimPilot(x, y) {
   pilotLook.x = x;
   pilotLook.y = y;
+  pilotArt.dispatchEvent(new Event('pilot-look'));
   pilotHead.style.transform = x || y
     ? 'perspective(750px) rotateY(' + x * 14 + 'deg) rotateX(' + (-y * 12) + 'deg) rotate(' + x * 2.6 + 'deg)'
     : '';
@@ -63,7 +64,7 @@ dialog.addEventListener('close',()=>{pilot.focus({preventScroll:true});});
   library.onerror = fallback;
   library.onload = () => {
     const model = document.createElement('script');
-    model.src = '/pagina-inicial/piloto-3d.js?v=mobile-light';
+    model.src = '/pagina-inicial/piloto-3d.js?v=batched-demand';
     model.onerror = fallback;
     document.head.appendChild(model);
   };
