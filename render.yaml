@@ -18,5 +18,41 @@ services:
         source: /pagina-inicial/index.html
         destination: /
       - type: rewrite
-        source: /*
+        source: /login
+        destination: /app.html
+      - type: rewrite
+        source: /register
+        destination: /app.html
+      - type: rewrite
+        source: /forgot-password
+        destination: /app.html
+      - type: rewrite
+        source: /reset-password
+        destination: /app.html
+      - type: rewrite
+        source: /dashboard
+        destination: /app.html
+      - type: rewrite
+        source: /trips
+        destination: /app.html
+      - type: rewrite
+        source: /trips/new
+        destination: /app.html
+      - type: rewrite
+        source: /trips/:tripId/itinerary
+        destination: /app.html
+      - type: rewrite
+        source: /pagamento
+        destination: /app.html
+      - type: rewrite
+        source: /discover
+        destination: /app.html
+      - type: rewrite
+        source: /memories
+        destination: /app.html
+      - type: rewrite
+        source: /settings
+        destination: /app.html
+      - type: rewrite
+        source: /admin
         destination: /app.html

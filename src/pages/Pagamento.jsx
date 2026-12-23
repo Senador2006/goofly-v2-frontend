@@ -91,13 +91,7 @@ function normalizeBrickSubmit(raw) {
   if (!paymentMethodId && (selectedPaymentMethod === 'bank_transfer' || selectedPaymentMethod === 'bankTransfer')) {
     paymentMethodId = 'pix'
   }
-  return { data, selectedPaymentMethod, paymentMethodId }
-}
-
-function isPixSubmit(paymentMethodId, selectedPaymentMethod, result) {
-  if (hasPixPayload(result)) return true
-  if (String(paymentMethodId || '').toLowerCase() === 'pix') return true
-  return selectedPaymentMethod === 'bank_transfer' || selectedPaymentMethod === 'bankTransfer'
+  return { data, paymentMethodId }
 }
 
 export function Pagamento() {
@@ -163,7 +157,9 @@ export function Pagamento() {
         throw new Error('Selecione a viagem que deseja desbloquear antes de concluir o pagamento.')
       }
 
-      trackMetaEvent(
+      await userService.completeCheckout({ tripId: id })
+      const purchaseId = resolveMetaPurchaseEventId(paymentResult)
+      if (purchaseId) trackMetaEvent(
         'Purchase',
         {
           value: planningAmount != null ? Number(planningAmount) : undefined,
@@ -172,10 +168,9 @@ export function Pagamento() {
           content_type: 'product',
           content_name: 'planejamento_completo',
         },
-        resolveMetaPurchaseEventId(paymentResult)
+        purchaseId
       )
 
-      await userService.completeCheckout({ tripId: id })
       if (!isMountedRef.current) return
       setSuccess(true)
       setPixPending(null)
@@ -195,7 +190,7 @@ export function Pagamento() {
       setError(null)
       setPixPending(pixPayload)
       setShowBrick(false)
-      setPollHint('Aguardando confirmação do PIX…')
+      setPollHint('Aguardando confirmação do pagamento…')
       const startedAt = Date.now()
 
       const checkStatus = async () => {
@@ -207,7 +202,7 @@ export function Pagamento() {
           clearPoll()
           setPollHint(null)
           setError(
-            'O PIX ainda não foi confirmado. Se você já pagou, aguarde alguns minutos e atualize a página; caso contrário, gere um novo pagamento.'
+            'O pagamento ainda está sendo verificado. Consulte o status antes de tentar pagar novamente.'
           )
           return
         }
@@ -217,7 +212,7 @@ export function Pagamento() {
             clearPoll()
             setLoading(true)
             try {
-              await finishUnlock(id, pixPayload ?? status)
+              await finishUnlock(id, { ...pixPayload, ...status })
             } catch (err) {
               if (isMountedRef.current) {
                 setError(
@@ -388,7 +383,7 @@ export function Pagamento() {
                   setLoading(true)
                   setError(null)
                   try {
-                    const { data, selectedPaymentMethod, paymentMethodId } = normalizeBrickSubmit(rawSubmit)
+                    const { data, paymentMethodId } = normalizeBrickSubmit(rawSubmit)
                     const currentTripId = tripIdRef.current
                     const payload = {
                       tripId: currentTripId || undefined,
@@ -417,10 +412,7 @@ export function Pagamento() {
                       throw new Error('O pagamento foi recusado. Verifique os dados ou tente outro cartão.')
                     }
 
-                    if (
-                      isPixSubmit(paymentMethodId, selectedPaymentMethod, paymentResult) &&
-                      (isPendingPayment(paymentResult) || hasPixPayload(paymentResult) || !isApprovedPayment(paymentResult))
-                    ) {
+                    if (hasPixPayload(paymentResult)) {
                       // Sucesso do Brick: PIX criado. Mostra QR e faz poll — não rejeitar a Promise.
                       startPixPollingRef.current?.(currentTripId, paymentResult)
                       resolve()
@@ -428,7 +420,9 @@ export function Pagamento() {
                     }
 
                     if (isPendingPayment(paymentResult)) {
-                      throw new Error('O pagamento ainda não foi aprovado. Tente novamente em alguns instantes.')
+                      startPixPollingRef.current?.(currentTripId, paymentResult)
+                      resolve()
+                      return
                     }
 
                     throw new Error('O pagamento ainda não foi aprovado. Tente novamente em alguns instantes.')
@@ -537,10 +531,12 @@ export function Pagamento() {
     return (
       <div className="mobile-task-shell w-full max-w-lg mx-auto py-4">
         <h1 className="text-2xl md:text-3xl font-black text-foreground dark:text-white mb-2">
-          Pague com PIX
+          {hasPixPayload(pixPending) ? 'Pague com PIX' : 'Pagamento em verificação'}
         </h1>
         <p className="text-text-secondary mb-6">
-          Escaneie o QR Code ou copie o código. Liberamos o roteiro assim que o Mercado Pago confirmar o pagamento.
+          {hasPixPayload(pixPending)
+            ? 'Escaneie o QR Code ou copie o código. O roteiro será liberado após a confirmação.'
+            : 'O roteiro será liberado quando o Mercado Pago confirmar o pagamento.'}
         </p>
 
         {qrSrc && (
@@ -592,8 +588,7 @@ export function Pagamento() {
 
         {!qrSrc && !pixPending.qr_code && !pixPending.ticket_url && (
           <p className="text-sm text-text-secondary mb-6">
-            O PIX foi gerado. Se o QR não aparecer, conclua pelo e-mail ou app do Mercado Pago — esta
-            página libera o roteiro automaticamente após a confirmação.
+            Se você já pagou, aguarde a confirmação antes de tentar novamente.
           </p>
         )}
 
@@ -614,16 +609,9 @@ export function Pagamento() {
           variant="secondary"
           className="w-full"
           disabled={loading}
-          onClick={() => {
-            clearPoll()
-            suppressBrickErrorRef.current = false
-            setPixPending(null)
-            setPollHint(null)
-            setError(null)
-            setShowBrick(true)
-          }}
+          onClick={() => startPixPolling(tripId, pixPending)}
         >
-          Escolher outro método
+          Verificar pagamento
         </Button>
       </div>
     )

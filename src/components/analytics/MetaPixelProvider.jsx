@@ -17,16 +17,21 @@ export function MetaPixelProvider({ children }) {
   const location = useLocation()
   const { user } = useAuth()
   const skipFirstPageViewRef = useRef(true)
+  const excluded = isMetaPixelAdminPath(location.pathname) ||
+    /^\/(forgot-password|reset-password)(\/|$)/.test(location.pathname)
 
   useEffect(() => {
     const pixelId = getMetaPixelId()
-    if (!pixelId) return
+    if (!pixelId || excluded) return
     initMetaPixel(pixelId, buildAdvancedMatching(user))
-  }, [user?.id, user?.email, user?.name])
+  }, [user, excluded])
 
   useEffect(() => {
     if (!getMetaPixelId()) return
-    if (isMetaPixelAdminPath(location.pathname)) return
+    if (excluded) {
+      skipFirstPageViewRef.current = false
+      return
+    }
 
     if (skipFirstPageViewRef.current) {
       skipFirstPageViewRef.current = false
@@ -34,7 +39,7 @@ export function MetaPixelProvider({ children }) {
     }
 
     trackMetaPageView()
-  }, [location.pathname, location.search])
+  }, [location.pathname, location.search, excluded])
 
   return children
 }

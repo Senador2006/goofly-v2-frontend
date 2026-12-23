@@ -477,8 +477,10 @@ export function TinderView({
 
   if (loading) {
     return (
-      <div className="flex h-full min-h-0 flex-1 items-center justify-center overflow-hidden bg-[#f0f0ee] p-6 dark:bg-[#0e0e0e]" role="status" aria-live="polite">
+      <div className="flex h-full min-h-0 flex-1 flex-col items-center justify-center gap-2 overflow-hidden bg-[#f0f0ee] p-6 text-center dark:bg-[#0e0e0e]" role="status" aria-live="polite">
         <LoadingSpinner />
+        <p className="font-semibold text-foreground dark:text-white">Buscando lugares para a sua viagem</p>
+        <p className="text-sm text-text-secondary">A primeira busca pode demorar. Suas preferências estão salvas.</p>
       </div>
     )
   }

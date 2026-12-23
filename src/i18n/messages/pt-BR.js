@@ -86,7 +86,7 @@ export default {
     finalize_cta: 'Estou satisfeito — gerar roteiro',
     finalize_generating: 'Gerando roteiro...',
     finalize_preparing_title: 'Seu roteiro está sendo preparado',
-    finalize_preparing_subtitle: 'Isso pode levar alguns instantes',
+    finalize_preparing_subtitle: 'Estamos organizando os lugares por dia e calculando os trajetos.',
     finalize_error: 'Não foi possível finalizar o Tinder',
     finalize_hint: 'Sem curtidas, o roteiro será gerado apenas com os dados do formulário.',
     conclude_title: 'Concluir planejamento',

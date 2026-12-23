@@ -14,16 +14,21 @@ import {
 export function GoogleAnalyticsProvider({ children }) {
   const location = useLocation()
   const skipFirstPageViewRef = useRef(true)
+  const excluded = isGaAdminPath(location.pathname) ||
+    /^\/(forgot-password|reset-password)(\/|$)/.test(location.pathname)
 
   useEffect(() => {
     const measurementId = getGaMeasurementId()
-    if (!measurementId) return
+    if (!measurementId || excluded) return
     initGoogleAnalytics(measurementId)
-  }, [])
+  }, [excluded])
 
   useEffect(() => {
     if (!getGaMeasurementId()) return
-    if (isGaAdminPath(location.pathname)) return
+    if (excluded) {
+      skipFirstPageViewRef.current = false
+      return
+    }
 
     if (skipFirstPageViewRef.current) {
       skipFirstPageViewRef.current = false
@@ -31,7 +36,7 @@ export function GoogleAnalyticsProvider({ children }) {
     }
 
     trackGaPageView(location.pathname, location.search)
-  }, [location.pathname, location.search])
+  }, [location.pathname, location.search, excluded])
 
   return children
 }

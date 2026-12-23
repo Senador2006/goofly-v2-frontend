@@ -59,6 +59,7 @@ export function buildAdvancedMatching(user) {
 export function resolveMetaPurchaseEventId(paymentResult) {
   const id =
     paymentResult?.paymentId ??
+    paymentResult?.providerPaymentId ??
     paymentResult?.data?.paymentId ??
     paymentResult?.id ??
     paymentResult?.data?.id

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { tdvDiscoverService } from '../services/tdvDiscoverService'
+import { trackGaEvent } from '../utils/googleAnalytics'
 import {
   getTdvPlaceId,
   mergeTdvLikeListsById,
@@ -204,9 +205,14 @@ export function useTdvDeck({
     setLoading(true)
     setIntroReady(false)
     setError(null)
+    const discoverStartedAt = performance.now()
     try {
       const res = await tdvDiscoverService.discoverSession(tripId, undefined, { signal: ac.signal })
       if (gen !== loadGenRef.current) return
+      trackGaEvent('tdv_search_duration', {
+        duration_ms: Math.round(performance.now() - discoverStartedAt),
+        result: res.places?.length ? 'ready' : 'empty',
+      })
 
       const likedFromRes = Array.isArray(res.likedPlaces) ? res.likedPlaces : []
       const dislikedFromRes = Array.isArray(res.dislikedPlaces) ? res.dislikedPlaces : []
@@ -292,6 +298,10 @@ export function useTdvDeck({
         err.name === 'CanceledError' ||
         err.message === 'canceled'
       if (aborted) return
+      trackGaEvent('tdv_search_duration', {
+        duration_ms: Math.round(performance.now() - discoverStartedAt),
+        result: 'failed',
+      })
       // Rede falhou ao voltar: ainda tenta o backup local.
       const localDeck = readTdvDeckSession(tripId)
       if (localDeck.length > 0) {

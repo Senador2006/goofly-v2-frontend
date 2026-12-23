@@ -13,6 +13,15 @@ import {
   pollItineraryUntilOptimizerReady,
 } from '../utils/optimizerPollHelpers'
 import { useAuth } from '../context/AuthContext'
+import { trackGaEvent } from '../utils/googleAnalytics'
+
+function finishFinalizeMeasurement(tripId, result, startedAt = readFinalizeTdvSession(tripId)?.startedAt) {
+  clearFinalizeTdvSession(tripId)
+  if (startedAt) trackGaEvent('itinerary_generation_duration', {
+    duration_ms: Math.max(0, Date.now() - startedAt),
+    result,
+  })
+}
 
 /**
  * Finalize TDV → optimize + resume pós-refresh (sessionStorage).
@@ -57,7 +66,7 @@ export function useFinalizeTdv({
 
   const applyFinalizeSuccess = useCallback(
     (tripData, itineraryData) => {
-      clearFinalizeTdvSession(tripId)
+      finishFinalizeMeasurement(tripId, itineraryData?.activities?.length ? 'ready' : 'empty')
       if (tripData) setTrip(tripData)
       if (itineraryData) {
         clearItineraryRouteCache(tripId)
@@ -104,7 +113,7 @@ export function useFinalizeTdv({
         setFinalizeResumeKey((k) => k + 1)
         return
       }
-      clearFinalizeTdvSession(tripId)
+      finishFinalizeMeasurement(tripId, 'failed')
       setFinalizeError(err.response?.data?.error?.message || 'Não foi possível finalizar o Tinder')
       finalizeInFlightRef.current = false
       setFinalizingTdv(false)
@@ -145,7 +154,7 @@ export function useFinalizeTdv({
           applyFinalizeSuccess(trip, itineraryData)
         } catch {
           if (!cancelled) {
-            clearFinalizeTdvSession(tripId)
+            finishFinalizeMeasurement(tripId, 'failed', session.startedAt)
             setFinalizingTdv(false)
           }
         }
@@ -167,7 +176,7 @@ export function useFinalizeTdv({
         const deadline = finalizeTdvSessionDeadline(session)
         const remaining = deadline - Date.now()
         if (remaining <= 0) {
-          clearFinalizeTdvSession(tripId)
+          finishFinalizeMeasurement(tripId, 'timed_out', session.startedAt)
           setFinalizingTdv(false)
           setFinalizeError(
             'A geração está demorando mais do que o esperado. Atualize a página ou tente gerar novamente.',
