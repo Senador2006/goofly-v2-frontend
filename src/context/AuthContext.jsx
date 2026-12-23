@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react'
 import api, { gatewayApi } from '../services/api'
 import { resolveIsAdmin } from '../utils/jwtRole'
+import { clearTripDraft } from '../utils/newTripDraft'
 
 const AuthContext = createContext()
 
@@ -170,6 +171,7 @@ export function AuthProvider({ children }) {
   }, [refreshUser])
 
   const logout = useCallback(async () => {
+    clearTripDraft()
     // Limpa os cookies httpOnly no gateway (best-effort) e o estado local.
     try {
       await api.post('/auth/logout', {}, { _skipAuthRetry: true })

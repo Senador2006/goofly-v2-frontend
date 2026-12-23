@@ -18,10 +18,11 @@ export function useCreateTrip({
   setApiError,
   errorBannerRef,
   onCreated,
+  createKey,
 }) {
   const navigate = useNavigate()
   const [loading, setLoading] = useState(false)
-  const createIdempotencyKeyRef = useRef(null)
+  const createIdempotencyKeyRef = useRef(createKey || null)
   const createAbortRef = useRef(null)
   const createInFlightRef = useRef(false)
 
