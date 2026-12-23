@@ -1,2 +1,14 @@
 /pagina-inicial/index.html / 301
-/*    /app.html   200
+/login /app.html 200
+/register /app.html 200
+/forgot-password /app.html 200
+/reset-password /app.html 200
+/dashboard /app.html 200
+/trips /app.html 200
+/trips/new /app.html 200
+/trips/:tripId/itinerary /app.html 200
+/pagamento /app.html 200
+/discover /app.html 200
+/memories /app.html 200
+/settings /app.html 200
+/admin /app.html 200

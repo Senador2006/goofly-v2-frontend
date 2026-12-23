@@ -17,6 +17,16 @@ export function FinalizeItineraryOverlay({ open, title, description }) {
   const body = description || t('tdv.finalize_preparing_subtitle')
   const [mounted, setMounted] = useState(false)
   const [visible, setVisible] = useState(false)
+  const [takingLonger, setTakingLonger] = useState(false)
+
+  useEffect(() => {
+    if (!open) return undefined
+    const timer = setTimeout(() => setTakingLonger(true), 30_000)
+    return () => {
+      clearTimeout(timer)
+      setTakingLonger(false)
+    }
+  }, [open])
 
   useEffect(() => {
     if (open) {
@@ -86,6 +96,11 @@ export function FinalizeItineraryOverlay({ open, title, description }) {
         >
           {body}
         </p>
+        {takingLonger && (
+          <p className="mt-3 text-sm text-white/85">
+            A geração ainda está em andamento. Suas escolhas estão salvas e você pode voltar a esta viagem para conferir o resultado.
+          </p>
+        )}
       </div>
     </div>,
     document.body,

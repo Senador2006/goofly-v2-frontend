@@ -2,7 +2,6 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/favicon1.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#FEC641" />
@@ -81,6 +80,7 @@
         var measurementId = '%VITE_GA_MEASUREMENT_ID%';
         if (!measurementId || measurementId.indexOf('%VITE_') === 0) return;
         window.__GA_MEASUREMENT_ID__ = measurementId;
+        if (/^\/(forgot-password|reset-password|admin)(\/|$)/.test(location.pathname)) return;
         window.dataLayer = window.dataLayer || [];
         function gtag(){dataLayer.push(arguments);}
         window.gtag = gtag;
@@ -98,6 +98,7 @@
         var pixelId = '%VITE_META_PIXEL_ID%';
         if (!pixelId || pixelId.indexOf('%VITE_') === 0) return;
         window.__META_PIXEL_ID__ = pixelId;
+        if (/^\/(forgot-password|reset-password|admin)(\/|$)/.test(location.pathname)) return;
         !function(f,b,e,v,n,t,s)
         {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
         n.callMethod.apply(n,arguments):n.queue.push(arguments)};
@@ -112,11 +113,6 @@
     </script>
   </head>
   <body>
-    <!-- noscript no body: Vite/parse5 recusa <img> dentro de <noscript> no <head> -->
-    <noscript><img height="1" width="1" style="display:none"
-      src="https://www.facebook.com/tr?id=%VITE_META_PIXEL_ID%&ev=PageView&noscript=1"
-      alt=""
-    /></noscript>
     <!-- public-home-body -->
     <div id="root"></div>
     <script type="module" src="/src/entry.js"></script>

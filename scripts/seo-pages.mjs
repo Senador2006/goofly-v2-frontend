@@ -1,6 +1,26 @@
 const origin = 'https://www.goofly.com.br'
 const pages = [
   {
+    path: 'privacidade',
+    title: 'Informações sobre privacidade | Goofly',
+    description: 'Entenda quais informações a Goofly usa para montar o roteiro, manter sua conta e processar o pagamento.',
+    heading: 'Informações sobre privacidade',
+    body: `<h2>Seu roteiro</h2><p>Usamos destinos, datas, interesses e as escolhas de atrações para montar e salvar a programação. Se você informar sua hospedagem, ela pode ser usada como ponto de referência nos trajetos. Evite inserir dados sensíveis nos campos de texto livre.</p>
+<h2>Conta e pagamento</h2><p>O modo visitante usa uma sessão temporária. Você pode vinculá-la à sua conta quando entrar ou se cadastrar. Ao contratar o Planejamento Completo, o pagamento é processado pelo Mercado Pago.</p>
+<h2>Medição do site</h2><p>Registramos etapas da navegação, como abertura do planejamento, visualização do roteiro e chegada ao pagamento, para entender onde melhorar. A Goofly também usa ferramentas de análise e medição de campanhas.</p>
+<h2>Contato</h2><p>Para saber mais sobre seus dados ou enviar uma solicitação de privacidade, escreva para <a href="mailto:goofly.team@gmail.com">goofly.team@gmail.com</a>.</p>`,
+  },
+  {
+    path: 'uso-do-servico',
+    title: 'Uso do serviço | Goofly',
+    description: 'Entenda o que está incluído no planejamento grátis e como funciona a compra do Planejamento Completo.',
+    heading: 'Como usar a Goofly',
+    body: `<h2>Planeje grátis</h2><p>Informe o destino e as datas, escolha seus interesses e selecione os lugares que quer conhecer. Você pode gerar e visualizar a prévia do roteiro como visitante.</p>
+<h2>Desbloqueie o roteiro completo</h2><p>Para comprar o Planejamento Completo, entre ou crie uma conta. O preço aparece antes de confirmar o pagamento, e a compra vale para a viagem selecionada.</p>
+<h2>Antes de viajar</h2><p>O roteiro é uma sugestão de planejamento. Confira horários, preços, disponibilidade e restrições nos canais oficiais das atrações antes de reservar.</p>
+<h2>Precisa de ajuda?</h2><p>Fale com a equipe pelo e-mail <a href="mailto:goofly.team@gmail.com">goofly.team@gmail.com</a>.</p>`,
+  },
+  {
     path: 'roteiro-de-viagem',
     title: 'Como montar um roteiro de viagem personalizado | Goofly',
     description: 'Organize destino, datas, hospedagem e atrações em um roteiro de viagem que respeita seu ritmo e evita deslocamentos desnecessários.',
