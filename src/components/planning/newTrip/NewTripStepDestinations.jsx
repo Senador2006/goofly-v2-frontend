@@ -85,8 +85,9 @@ export function NewTripStepDestinations({
                 <FieldHint>{cityErr}</FieldHint>
               </label>
               <div className="min-w-0">
-                <label className="block text-sm font-semibold mb-2">País *</label>
+                <label htmlFor={`planning-country-${dest.id}`} className="block text-sm font-semibold mb-2">País *</label>
                 <input
+                  id={`planning-country-${dest.id}`}
                   type="text"
                   value={dest.country}
                   onChange={(e) => updateDestination(i, { country: e.target.value, coordinates: null })}

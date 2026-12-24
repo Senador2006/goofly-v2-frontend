@@ -68,6 +68,7 @@ function NewTripForm({ initialDestination, origin }) {
           subtitle="Preencha o formulário para criar sua próxima aventura"
         />
       </div>
+      <p className="mb-4 text-sm text-text-secondary">Monte sua viagem e veja uma prévia do roteiro sem login. Para liberar o planejamento completo, entre na conta e pague uma única vez por viagem.</p>
       <NewTripStepTabs
         step={wizard.step}
         unlockedStep={wizard.unlockedStep}

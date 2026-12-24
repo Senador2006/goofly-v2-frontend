@@ -101,6 +101,7 @@ export function Register() {
         </p>
       }
     >
+      {checkoutTripId && <p className="mb-4 text-sm text-text-secondary">Sua viagem continua salva. Crie sua conta para seguir ao pagamento e liberar o planejamento completo.</p>}
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="register-name" className="block text-sm font-bold mb-2 text-text-secondary">Nome completo</label>

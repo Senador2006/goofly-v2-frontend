@@ -7,6 +7,7 @@ import { EmptyState } from '../components/common/EmptyState'
 import { LoadingSpinner } from '../components/common/LoadingSpinner'
 import { TripSelector } from '../components/trips/TripSelector'
 import { CheckoutPlanComparison } from '../components/itinerary/CheckoutPlanComparison'
+import { CheckoutPriceSummary } from '../components/itinerary/CheckoutPriceSummary'
 import { useAuth } from '../context/AuthContext'
 import { userService } from '../services/userService'
 import { paymentService } from '../services/paymentService'
@@ -605,6 +606,13 @@ export function Pagamento() {
           </div>
         )}
 
+        {pixPending.orderId && (
+          <p className="mb-4 break-words text-sm text-text-secondary">
+            Pedido: <span className="font-mono text-xs">{pixPending.orderId}</span>. Se a confirmação demorar,{' '}
+            <a className="font-semibold text-primary underline" href={`mailto:goofly.team@gmail.com?subject=${encodeURIComponent(`Pagamento Goofly — pedido ${pixPending.orderId}`)}`}>fale com o suporte</a> e informe este número antes de tentar pagar de novo.
+          </p>
+        )}
+
         <Button
           variant="secondary"
           className="w-full"
@@ -751,18 +759,11 @@ export function Pagamento() {
         </Button>
       )}
 
-      <button
-        type="button"
-        onClick={() => navigate(-1)}
-        className="w-full mt-4 min-h-11 py-3 text-sm text-text-secondary hover:text-foreground dark:hover:text-white transition-colors"
-      >
-        Voltar
-      </button>
-
       {!showBrick ? (
         <>
-          <div className="mobile-task-cta-spacer md:hidden" aria-hidden />
+          <div className="mobile-task-cta-spacer checkout-cta-spacer md:hidden" aria-hidden />
           <div className="mobile-task-cta md:hidden">
+            <CheckoutPriceSummary amount={planningAmount} loading={priceLoading} unlocked={isSelectedUnlocked} />
             <p className="text-xs text-text-secondary mb-2 text-center">
               Aceitamos cartão, débito e PIX. Sem boleto.
             </p>

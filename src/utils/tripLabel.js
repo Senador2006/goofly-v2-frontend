@@ -1,3 +1,11 @@
+import { formatDateRange } from './formatters.js'
+
+export function formatTripSchedule(trip) {
+  const first = trip?.destinations?.[0]
+  const last = trip?.destinations?.at(-1)
+  return formatDateRange(first?.arrivalDate || first?.arrival_date, last?.departureDate || last?.departure_date)
+}
+
 /**
  * Rótulo legível para exibição de viagens em seletores e listas.
  */

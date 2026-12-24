@@ -14,5 +14,7 @@ export function formatDate(dateStr) {
 
 export function formatDateRange(start, end) {
   if (!start || !end) return ''
-  return `${formatDate(start)} - ${formatDate(end)}`
+  const first = formatDate(start)
+  const last = formatDate(end)
+  return first && last ? `${first} - ${last}` : ''
 }
