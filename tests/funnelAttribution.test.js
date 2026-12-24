@@ -34,3 +34,32 @@ test('sessão QA não envia eventos de teste ao Meta ou GA, mesmo com SDK carreg
     if (previousStorage === undefined) delete globalThis.sessionStorage; else globalThis.sessionStorage = previousStorage
   }
 })
+
+import { resolveFunnelOrigin } from '../src/utils/funnelOrigin.js'
+function memory() { const values = new Map(); return { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) } }
+const context = (pathname, referrer = '') => ({ pathname, referrer, origin: 'https://www.goofly.com.br' })
+test('busca orgânica continua atribuída ao Google após guia, formulário e login, sem guardar referência privada', () => {
+  const storage = memory()
+  const entry = captureFunnelEntry('', storage, 1000, context('/roteiro-orlando-7-dias/', 'https://www.google.com/search?q=private'))
+  assert.deepEqual(entry, { channel: 'organic_search', landingPath: '/roteiro-orlando-7-dias/', guidePath: '/roteiro-orlando-7-dias/' })
+  assert.deepEqual(captureFunnelEntry('?origem=guia&destino=orlando', storage, 2000, context('/trips/new', 'https://www.goofly.com.br/roteiro-orlando-7-dias/')), entry)
+  assert.deepEqual(captureFunnelEntry('', storage, 3000, context('/login', 'https://accounts.google.com/')), entry)
+  assert.equal(resolveFunnelOrigin('?origem=guia&destino=orlando', '', true), 'guide')
+  assert.equal(resolveFunnelOrigin('?origem=ajuda', '', false), 'help')
+})
+test('campanha paga, guia e entrada no produto são dimensões independentes; sem UTMs internas falsas', () => {
+  const storage = memory()
+  captureFunnelEntry('?utm_source=instagram&utm_medium=cpc&utm_campaign=ferias', storage, 1000, context('/'))
+  const entry = captureFunnelEntry('', storage, 2000, context('/roteiro-paris-3-dias/', 'https://www.goofly.com.br/'))
+  assert.equal(entry.channel, 'paid_social'); assert.equal(entry.source, 'instagram'); assert.equal(entry.landingPath, '/'); assert.equal(entry.guidePath, '/roteiro-paris-3-dias/')
+  assert.equal(resolveFunnelOrigin('?origem=vsl', '', true), 'vsl')
+  assert.equal(resolveFunnelOrigin('', '', true), 'featured')
+})
+test('não atribui Google a host falso, nem guarda URL privada; dados antigos não ganham canal inventado', () => {
+  const storage = memory()
+  assert.equal(captureFunnelEntry('', storage, 1000, context('/trips/private-id', 'https://www.google.com.evil.test/')).channel, 'referral')
+  assert.equal(readFunnelEntry(storage, 1000).landingPath, undefined)
+  const legacy = memory()
+  legacy.setItem('goofly:funnel-entry:v1', JSON.stringify({ savedAt: 1000, campaign: 'old' }))
+  assert.deepEqual(captureFunnelEntry('', legacy, 2000, context('/trips/new')), { campaign: 'old' })
+})

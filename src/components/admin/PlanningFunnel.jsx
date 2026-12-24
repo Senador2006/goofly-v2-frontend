@@ -51,20 +51,22 @@ export function PlanningFunnel() {
   const [origin, setOrigin] = useState('all')
   const [traffic, setTraffic] = useState('customers')
   const [campaign, setCampaign] = useState('')
+  const [channel, setChannel] = useState('')
+  const [guide, setGuide] = useState('')
   const [result, setResult] = useState(null)
-  const filterKey = JSON.stringify([days, origin, traffic, campaign])
+  const filterKey = JSON.stringify([days, origin, traffic, campaign, channel, guide])
 
   useEffect(() => {
     let cancelled = false
-    adminService.getPlanningFunnel(days, origin, traffic, campaign)
+    adminService.getPlanningFunnel(days, origin, traffic, campaign, channel, guide)
       .then(data => {
-        if (!cancelled) setResult({ key: filterKey, counts: data?.counts, campaigns: data?.campaigns || [] })
+        if (!cancelled) setResult({ key: filterKey, counts: data?.counts, campaigns: data?.campaigns || [], guides: data?.guides || [] })
       })
       .catch(() => {
         if (!cancelled) setResult({ key: filterKey })
       })
     return () => { cancelled = true }
-  }, [days, origin, traffic, campaign, filterKey])
+  }, [days, origin, traffic, campaign, channel, guide, filterKey])
 
   const current = result?.key === filterKey ? result : null
   const counts = current?.counts
@@ -101,13 +103,24 @@ export function PlanningFunnel() {
             </select>
           </label>
           <label className="grid gap-1 text-xs text-text-secondary">
-            Origem
+            Entrada no planejamento
             <select className={fieldClass} value={origin} onChange={event => setOrigin(event.target.value)}>
               <option value="all">Todas as origens</option>
               <option value="home">Página inicial</option>
               <option value="featured">Cidade em destaque</option>
               <option value="vsl">Página de vídeo (VSL)</option>
-              <option value="direct">Direta ou desconhecida</option>
+              <option value="guide">Guia de viagem</option><option value="help">Central de ajuda</option><option value="direct">Outras entradas / sem identificação</option>
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs text-text-secondary">Canal de aquisição
+            <select className={fieldClass} value={channel} onChange={event => setChannel(event.target.value)}>
+              {Object.entries({ '': 'Todos os canais', organic_search: 'Busca orgânica', paid_search: 'Busca paga', paid_social: 'Redes sociais pagas', social: 'Redes sociais', email: 'E-mail', referral: 'Outro site', campaign: 'Outras campanhas', direct: 'Sem referência externa', unknown: 'Histórico sem canal' }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs text-text-secondary">Guia antes do planejamento
+            <select className={fieldClass} value={guide} onChange={event => setGuide(event.target.value)}>
+              <option value="">Todos os guias</option>
+              {[...new Set([...(result?.guides || []), ...(guide ? [guide] : [])])].map(path => <option key={path} value={path}>{path}</option>)}
             </select>
           </label>
         </div>
@@ -130,7 +143,7 @@ export function PlanningFunnel() {
           </section>
         )}
       </div>
-      <p className="mt-4 text-xs text-text-secondary">Conta tentativas, não pessoas únicas ou todas as visitas ao site. O período considera o início de cada tentativa. Testes feitos com qa=1 ficam separados; registros anteriores podem conter testes sem marcação.</p>
+      <p className="mt-4 text-xs text-text-secondary">Conta tentativas, não pessoas únicas ou todas as visitas ao site. O período considera o início de cada tentativa. Testes feitos com qa=1 ficam separados; registros anteriores podem conter testes sem marcação. Canal e guia valem para novas tentativas; histórico sem canal não é reclassificado. Sem referência externa também inclui navegadores que ocultam a origem.</p>
     </section>
   )
 }

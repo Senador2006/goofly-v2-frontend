@@ -9,8 +9,10 @@ export function getPlanningAttempt(origin) {
   let previous
   try { previous = JSON.parse(sessionStorage.getItem(key)) } catch { /* storage unavailable */ }
   const isTest = isQaSession()
-  if ((previous?.origin === origin || origin === 'direct') && previous?.attemptId && Boolean(previous.isTest) === isTest) return previous
-  const attempt = { attemptId: globalThis.crypto?.randomUUID?.(), origin, attribution: readFunnelEntry(), isTest }
+  const attribution = readFunnelEntry()
+  const sameAttribution = JSON.stringify(previous?.attribution || {}) === JSON.stringify(attribution)
+  if ((previous?.origin === origin || origin === 'direct') && previous?.attemptId && Boolean(previous.isTest) === isTest && sameAttribution) return previous
+  const attempt = { attemptId: globalThis.crypto?.randomUUID?.(), origin, attribution, isTest }
   try { sessionStorage.setItem(key, JSON.stringify(attempt)) } catch { /* storage unavailable */ }
   return attempt
 }
