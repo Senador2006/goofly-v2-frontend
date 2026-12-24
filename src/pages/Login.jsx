@@ -88,7 +88,7 @@ export function Login() {
 
   return (
     <AuthPageLayout
-      title="Entrar"
+      title={checkoutTripId ? 'Entre para desbloquear seu roteiro' : 'Entrar'}
       error={error}
       footer={
         <p className="mt-6 text-center text-sm text-text-secondary">
@@ -105,7 +105,7 @@ export function Login() {
         </div>
       ) : null}
       {searchParams.get('returnTo') ? (
-        <p className="mb-4 text-sm text-text-secondary">{t('guest.wall')}</p>
+        <p className="mb-4 text-sm text-text-secondary">{checkoutTripId ? 'Sua viagem continua salva. Entre ou crie uma conta para seguir ao pagamento do planejamento completo.' : t('guest.wall')}</p>
       ) : null}
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>

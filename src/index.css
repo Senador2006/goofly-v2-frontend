@@ -282,6 +282,9 @@ body {
   .mobile-task-cta-spacer {
     height: 7rem;
   }
+  .checkout-cta-spacer {
+    height: 10rem;
+  }
 
   .newtrip-choice-chips {
     gap: clamp(0.35rem, 1.6vw, 0.5rem);

@@ -1,4 +1,4 @@
-import { formatTripLabel } from '../../utils/tripLabel'
+import { formatTripLabel, formatTripSchedule } from '../../utils/tripLabel'
 import { Icon } from '../common/Icon'
 
 /**
@@ -36,7 +36,10 @@ export function TripSelector({ trips, selectedId, onChange, disabledIds = new Se
             }`}
           >
             {isDisabled ? <Icon name="check_circle" className="text-base shrink-0" /> : null}
-            {formatTripLabel(trip)}
+            <span className="text-left">
+              <span className="block">{formatTripLabel(trip)}</span>
+              {formatTripSchedule(trip) && <span className="block text-xs opacity-80">{formatTripSchedule(trip)}</span>}
+            </span>
             {isDisabled ? <span className="text-xs opacity-80">(desbloqueada)</span> : null}
           </button>
         )

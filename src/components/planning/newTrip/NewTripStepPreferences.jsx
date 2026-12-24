@@ -69,8 +69,10 @@ export function NewTripStepPreferences({ formData, toggleMulti, updateField }) {
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="min-w-0">
-          <label className="block text-sm font-semibold mb-2">Orçamento (opcional)</label>
+          <label htmlFor="trip-budget" className="block text-sm font-semibold mb-2">Orçamento total do roteiro (opcional)</label>
           <input
+            id="trip-budget"
+            aria-describedby="trip-budget-hint"
             type="number"
             min={0}
             value={formData.budget}
@@ -80,8 +82,9 @@ export function NewTripStepPreferences({ formData, toggleMulti, updateField }) {
           />
         </div>
         <div className="min-w-0">
-          <label className="block text-sm font-semibold mb-2">Moeda</label>
+          <label htmlFor="trip-currency" className="block text-sm font-semibold mb-2">Moeda</label>
           <select
+            id="trip-currency"
             value={formData.currency}
             onChange={(e) => updateField('currency', normalizeTripCurrency(e.target.value))}
             className={fieldInputClass}
@@ -92,6 +95,7 @@ export function NewTripStepPreferences({ formData, toggleMulti, updateField }) {
           </select>
         </div>
       </div>
+      <p id="trip-budget-hint" className="text-sm text-text-secondary">Informe o total para o grupo e todos os dias do roteiro. O valor é dividido pelos dias como referência para as sugestões; confirme os custos com os locais.</p>
     </div>
   )
 }
