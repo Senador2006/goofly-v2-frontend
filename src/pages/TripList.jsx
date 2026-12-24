@@ -113,8 +113,8 @@ export function TripList() {
                 key={trip.id}
                 role="button"
                 tabIndex={0}
-                onClick={() => navigate(`/trips/${trip.id}`)}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/trips/${trip.id}`) } }}
+                onClick={() => navigate(`/trips/${trip.id}/itinerary`)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/trips/${trip.id}/itinerary`) } }}
                 className="group bg-white dark:bg-card-dark rounded-xl overflow-hidden shadow-sm border border-border-light dark:border-border-dark hover:shadow-lg transition-shadow cursor-pointer"
               >
                 <div

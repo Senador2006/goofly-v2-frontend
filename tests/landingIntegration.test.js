@@ -57,10 +57,10 @@ describe('Fase 1 — Rotas e redirects', () => {
     assert.match(app, /function RegisteredRoute[\s\S]*\/login\?returnTo=/)
   })
 
-  it('CatchAllRedirect envia autenticado ao dashboard e anônimo à landing', () => {
+  it('rota inexistente informa o erro em vez de redirecionar silenciosamente', () => {
     const app = read('src/App.jsx')
     assert.match(app, /function CatchAllRedirect/)
-    assert.match(app, /isAuthenticated \? '\/dashboard' : '\/'/)
+    assert.match(app, /Página não encontrada/)
   })
 
   it('401 em rota pública não força o visitante anônimo para /login', () => {

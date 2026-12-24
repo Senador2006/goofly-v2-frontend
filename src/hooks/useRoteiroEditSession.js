@@ -22,7 +22,6 @@ import {
   buildDayEditUnits,
   findUnitIndex,
   getUnitDragId,
-  moveUnitToIndexInSameDay,
   removeDayUnit,
   removeMealOptionFromSlot,
   addMealOptionToSlot,

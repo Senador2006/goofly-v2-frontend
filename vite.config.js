@@ -42,6 +42,7 @@ function publicHome() {
     generateBundle: {
       order: 'post',
       handler() {
+        this.emitFile({ type: 'asset', fileName: 'funnel-entry.js', source: readFileSync(new URL('./src/utils/funnelAttribution.js', import.meta.url), 'utf8') })
         if (appHtml) this.emitFile({ type: 'asset', fileName: 'app.html', source: appHtml })
         for (const page of seoPages) this.emitFile({ type: 'asset', fileName: page.path + '/index.html', source: page.html })
       },

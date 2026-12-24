@@ -10,6 +10,8 @@
  * duplicar page_view com o provider.
  */
 
+import { isQaSession } from './funnelAttribution.js'
+
 export const GA_SCRIPT_URL = 'https://www.googletagmanager.com/gtag/js'
 
 function getWindow() {
@@ -69,6 +71,7 @@ function appendGaScript(doc, measurementId) {
  * Garante dataLayer + gtag + script. Seguro chamar de novo (idempotente).
  */
 export function initGoogleAnalytics(measurementId = getGaMeasurementId()) {
+  if (isQaSession()) return false
   const win = getWindow()
   if (!win) return false
   const id = String(measurementId || '').trim()
@@ -81,6 +84,7 @@ export function initGoogleAnalytics(measurementId = getGaMeasurementId()) {
 }
 
 export function trackGaPageView(pathname, search = '') {
+  if (isQaSession()) return
   const win = getWindow()
   if (typeof win?.gtag !== 'function') return
 
@@ -96,6 +100,7 @@ export function trackGaPageView(pathname, search = '') {
 }
 
 export function trackGaEvent(eventName, params = {}) {
+  if (isQaSession()) return
   const win = getWindow()
   if (typeof win?.gtag !== 'function') return
   const name = String(eventName || '').trim()

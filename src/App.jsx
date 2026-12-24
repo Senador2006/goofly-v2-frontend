@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import { Layout } from './components/layout/Layout'
 import { Login } from './pages/Login'
@@ -137,9 +137,14 @@ export function LandingOrRedirect() {
 }
 
 export function CatchAllRedirect() {
-  const { isAuthenticated, loading } = useAuth()
-  if (loading) return null
-  return <Navigate to={isAuthenticated ? '/dashboard' : '/'} replace />
+  useEffect(() => {
+    document.title = 'Página não encontrada | Goofly'
+    const robots = document.querySelector('meta[name="robots"]')
+    const previous = robots?.content
+    if (robots) robots.content = 'noindex, follow'
+    return () => { if (robots) robots.content = previous }
+  }, [])
+  return <main className="mx-auto max-w-xl px-6 py-20"><h1 className="mb-4 text-3xl font-bold">Página não encontrada</h1><p className="mb-6">Confira o endereço ou volte para a página inicial.</p><Link to="/" className="font-bold text-primary underline">Ir para a Goofly</Link></main>
 }
 
 export default function App() {

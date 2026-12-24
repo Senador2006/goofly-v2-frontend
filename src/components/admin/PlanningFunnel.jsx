@@ -49,20 +49,22 @@ function FunnelRows({ counts, rows, baseline }) {
 export function PlanningFunnel() {
   const [days, setDays] = useState('30')
   const [origin, setOrigin] = useState('all')
+  const [traffic, setTraffic] = useState('customers')
+  const [campaign, setCampaign] = useState('')
   const [result, setResult] = useState(null)
-  const filterKey = days + ':' + origin
+  const filterKey = JSON.stringify([days, origin, traffic, campaign])
 
   useEffect(() => {
     let cancelled = false
-    adminService.getPlanningFunnel(days, origin)
+    adminService.getPlanningFunnel(days, origin, traffic, campaign)
       .then(data => {
-        if (!cancelled) setResult({ key: filterKey, counts: data?.counts })
+        if (!cancelled) setResult({ key: filterKey, counts: data?.counts, campaigns: data?.campaigns || [] })
       })
       .catch(() => {
         if (!cancelled) setResult({ key: filterKey })
       })
     return () => { cancelled = true }
-  }, [days, origin, filterKey])
+  }, [days, origin, traffic, campaign, filterKey])
 
   const current = result?.key === filterKey ? result : null
   const counts = current?.counts
@@ -81,6 +83,21 @@ export function PlanningFunnel() {
               <option value="7">Últimos 7 dias</option>
               <option value="30">Últimos 30 dias</option>
               <option value="90">Últimos 90 dias</option>
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs text-text-secondary">
+            Dados
+            <select className={fieldClass} value={traffic} onChange={event => { setTraffic(event.target.value); setCampaign('') }}>
+              <option value="customers">Clientes (sem testes marcados)</option>
+              <option value="tests">Somente testes</option>
+              <option value="all">Clientes e testes</option>
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs text-text-secondary">
+            Campanha
+            <select className={fieldClass} value={campaign} onChange={event => setCampaign(event.target.value)}>
+              <option value="">Todas as campanhas</option>
+              {[...new Set([...(result?.campaigns || []), ...(campaign ? [campaign] : [])])].map(name => <option key={name} value={name}>{name}</option>)}
             </select>
           </label>
           <label className="grid gap-1 text-xs text-text-secondary">
@@ -113,7 +130,7 @@ export function PlanningFunnel() {
           </section>
         )}
       </div>
-      <p className="mt-4 text-xs text-text-secondary">O período considera a data de início de cada tentativa. Dados coletados a partir da ativação.</p>
+      <p className="mt-4 text-xs text-text-secondary">Conta tentativas, não pessoas únicas ou todas as visitas ao site. O período considera o início de cada tentativa. Testes feitos com qa=1 ficam separados; registros anteriores podem conter testes sem marcação.</p>
     </section>
   )
 }
