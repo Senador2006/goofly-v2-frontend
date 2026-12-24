@@ -7,6 +7,8 @@ export function resolveFunnelOrigin(search, referrer, featured) {
   } catch {
     // Navigation can omit the referrer.
   }
+  if (params.get('origem') === 'guia') return 'guide'
+  if (params.get('origem') === 'ajuda') return 'help'
   if (featured) return 'featured'
   if (params.get('origem') === 'home') return 'home'
   return 'direct'
