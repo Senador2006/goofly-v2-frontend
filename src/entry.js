@@ -1,3 +1,5 @@
+import './utils/funnelAttribution'
+
 if (window.location.pathname === '/') {
   // Validate HttpOnly sessions with the same refresh flow as the application.
   import('./services/api').then(async ({ default: api }) => {

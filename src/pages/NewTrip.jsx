@@ -16,6 +16,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useGoogleMapsProbe } from '../hooks/useGoogleMapsProbe'
 import { useNewTripWizard } from '../hooks/useNewTripWizard'
 import { resolveLandingDestination } from '../utils/landingDestination'
+import { isQaSession } from '../utils/funnelAttribution'
 
 export function NewTrip() {
   const { search } = useLocation()
@@ -69,6 +70,7 @@ function NewTripForm({ initialDestination, origin }) {
         />
       </div>
       <p className="mb-4 text-sm text-text-secondary">Monte sua viagem e veja uma prévia do roteiro sem login. Para liberar o planejamento completo, entre na conta e pague uma única vez por viagem.</p>
+      {isQaSession() && <p role="status" className="mb-4 rounded-xl bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">Modo de teste: esta tentativa será separada dos números de clientes no funil.</p>}
       <NewTripStepTabs
         step={wizard.step}
         unlockedStep={wizard.unlockedStep}

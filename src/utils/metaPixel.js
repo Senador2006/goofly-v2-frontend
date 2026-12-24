@@ -7,6 +7,8 @@
  * ou o script estiver bloqueado.
  */
 
+import { isQaSession } from './funnelAttribution.js'
+
 export const META_PIXEL_SCRIPT_URL = 'https://connect.facebook.net/en_US/fbevents.js'
 
 function getWindow() {
@@ -101,6 +103,7 @@ function appendPixelScript(doc) {
  * Garante fbq + init. Seguro chamar de novo após login (Advanced Matching).
  */
 export function initMetaPixel(pixelId = getMetaPixelId(), userData) {
+  if (isQaSession()) return false
   const win = getWindow()
   if (!win) return false
   const id = String(pixelId || '').trim()
@@ -120,12 +123,14 @@ export function initMetaPixel(pixelId = getMetaPixelId(), userData) {
 }
 
 export function trackMetaPageView() {
+  if (isQaSession()) return
   const win = getWindow()
   if (typeof win?.fbq !== 'function') return
   win.fbq('track', 'PageView')
 }
 
 export function trackMetaEvent(eventName, params = {}, eventId) {
+  if (isQaSession()) return
   const win = getWindow()
   if (typeof win?.fbq !== 'function') return
   const name = String(eventName || '').trim()

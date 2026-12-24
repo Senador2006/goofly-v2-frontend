@@ -27,6 +27,7 @@ import { useRoteiroEditSession } from '../hooks/useRoteiroEditSession'
 import { useT } from '../i18n'
 import { hasItineraryFullAccess } from '../utils/planningAccess'
 import { recordPlanningStep } from '../services/planningFunnel'
+import { isOptimizerPending } from '../utils/optimizerPollHelpers'
 
 export function Itinerary() {
   const { tripId } = useParams()
@@ -128,9 +129,15 @@ export function Itinerary() {
   setModeRef.current = modes.setMode
   closeTdvOverlayRef.current = modes.closeTdvOverlay
   const hasVisiblePreview = !loading && !itineraryLoading && !itineraryError
+    && !finalize.finalizingTdv && !reorganizingStay && !isOptimizerPending(itinerary)
     && !modes.isPlanning && !modes.tdvUiActive && modes.mode === MODE_ROTEIRO && Boolean(itinerary?.activities?.length)
   useEffect(() => {
-    if (tripId && hasVisiblePreview) void recordPlanningStep({ stage: 'preview', tripId })
+    const recordVisible = () => {
+      if (tripId && hasVisiblePreview && document.visibilityState === 'visible') void recordPlanningStep({ stage: 'preview', tripId })
+    }
+    recordVisible()
+    document.addEventListener('visibilitychange', recordVisible)
+    return () => document.removeEventListener('visibilitychange', recordVisible)
   }, [tripId, hasVisiblePreview])
 
   const view = useItineraryDayView({

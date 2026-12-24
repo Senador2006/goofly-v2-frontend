@@ -1,5 +1,6 @@
 import api from './api'
 import { trackGaEvent } from '../utils/googleAnalytics'
+import { readFunnelEntry, isQaSession } from '../utils/funnelAttribution'
 
 const key = 'goofly:planning-funnel-attempt'
 let pendingStep = Promise.resolve()
@@ -7,8 +8,9 @@ let pendingStep = Promise.resolve()
 export function getPlanningAttempt(origin) {
   let previous
   try { previous = JSON.parse(sessionStorage.getItem(key)) } catch { /* storage unavailable */ }
-  if (previous?.origin === origin && previous.attemptId) return previous
-  const attempt = { attemptId: globalThis.crypto?.randomUUID?.(), origin }
+  const isTest = isQaSession()
+  if ((previous?.origin === origin || origin === 'direct') && previous?.attemptId && Boolean(previous.isTest) === isTest) return previous
+  const attempt = { attemptId: globalThis.crypto?.randomUUID?.(), origin, attribution: readFunnelEntry(), isTest }
   try { sessionStorage.setItem(key, JSON.stringify(attempt)) } catch { /* storage unavailable */ }
   return attempt
 }
@@ -20,17 +22,22 @@ export function clearPlanningAttempt(attempt) {
 }
 
 export function recordPlanningStep(event) {
-  pendingStep = pendingStep.then(() => sendPlanningStep(event))
+  pendingStep = pendingStep.catch(() => {}).then(() => sendPlanningStep(event))
   return pendingStep
 }
 
 async function sendPlanningStep(event) {
-  try {
-    const response = await api.post('/trips/funnel/events', event, { timeout: 8000, _skipAuthRetry: true })
-    if (response.body?.data?.recorded) {
-      trackGaEvent(`planning_${event.stage}`, event.origin ? { entry_source: event.origin } : {})
+  for (let retry = 0; retry < 2; retry++) {
+    try {
+      const response = await api.post('/trips/funnel/events', event, { timeout: 8000, _skipAuthRetry: true })
+      if (response.body?.data?.recorded && !event.isTest && !isQaSession()) {
+        trackGaEvent(`planning_${event.stage}`, event.origin ? { entry_source: event.origin } : {})
+      }
+      return
+    } catch (error) {
+      const status = error.response?.status
+      if (retry || (status && status < 500 && status !== 429)) return
+      await new Promise(resolve => setTimeout(resolve, 350))
     }
-  } catch {
-    // Tracking must never block planning or checkout.
   }
 }

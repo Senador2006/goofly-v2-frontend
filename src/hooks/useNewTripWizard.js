@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { accommodationHasContent } from '../utils/accommodationForm'
 import { resolveAccommodationDayOverlaps } from '../utils/accommodationStayContract'
 import { addCalendarDaysIso, todayIsoCalendarDate, tripSpanMaxDepartureIso } from '../utils/dateInput'
@@ -47,24 +47,25 @@ export function useNewTripWizard({ mapsReady, mapsUnavailable }, initialDestinat
     draftCompletedRef.current = true
     clearTripDraft()
   }
-  const step1Options = () => ({
+  const step1Options = useMemo(() => ({
     requirePlaceSelection: !mapsUnavailable,
     requireAccommodationCoordinates: mapsReady,
     mapsUnavailable,
-  })
-  const collectForStep = (value, data = formData) =>
-    collectStepErrors(value, data, step1Options())
-  const furthestUnlockedStep = (visited, data = formData) =>
-    computeFurthestUnlocked(visited, data, step1Options())
+  }), [mapsUnavailable, mapsReady])
+  const collectForStep = useCallback((value, data = formData) =>
+    collectStepErrors(value, data, step1Options), [formData, step1Options])
+  const furthestUnlockedStep = useCallback((visited, data = formData) =>
+    computeFurthestUnlocked(visited, data, step1Options), [formData, step1Options])
   const goToStep = (next) => {
     setStep(next)
     setMaxReachedStep((prev) => Math.max(prev, next))
   }
 
   useEffect(() => {
+    if (!mapsReady && !mapsUnavailable) return
     const nextMax = furthestUnlockedStep(maxReachedStep, formData)
     if (step > nextMax) setStep(nextMax)
-  }, [formData, maxReachedStep, step, mapsReady, mapsUnavailable])
+  }, [formData, maxReachedStep, step, mapsReady, mapsUnavailable, furthestUnlockedStep])
 
   useEffect(() => {
     if (errors.length === 0) return
@@ -72,7 +73,7 @@ export function useNewTripWizard({ mapsReady, mapsUnavailable }, initialDestinat
     const remainingKeys = new Set(remaining.map(stepErrorKey))
     const stillValid = errors.filter((e) => remainingKeys.has(stepErrorKey(e)))
     if (stillValid.length !== errors.length) setErrors(stillValid)
-  }, [formData, step, errors, mapsReady, mapsUnavailable])
+  }, [formData, step, errors, mapsReady, mapsUnavailable, collectForStep])
 
   const applyStayStepAndAdvance = (resolved, warnings) => {
     const empty = (formData.accommodations || []).filter((a) => !accommodationHasContent(a))
