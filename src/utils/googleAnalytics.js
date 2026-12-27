@@ -83,6 +83,20 @@ export function initGoogleAnalytics(measurementId = getGaMeasurementId()) {
   return true
 }
 
+// Reutiliza o carregamento existente sem substituir o ID do Analytics.
+export function initGoogleAdsTag(destination) {
+  if (isQaSession()) return false
+  const win = getWindow()
+  if (!win || !/^AW-\d+$/.test(destination)) return false
+  const gtag = installGtagStub(win)
+  appendGaScript(getDocument(), destination)
+  if (win.__GOOFLY_ADS_TAG__ !== destination) {
+    gtag('config', destination, { send_page_view: false })
+    win.__GOOFLY_ADS_TAG__ = destination
+  }
+  return true
+}
+
 export function trackGaPageView(pathname, search = '') {
   if (isQaSession()) return
   const win = getWindow()

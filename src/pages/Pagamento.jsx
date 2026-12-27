@@ -16,6 +16,7 @@ import { hasTripPlanningUnlocked } from '../utils/planningAccess'
 import { createLogger } from '../utils/logger'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { resolveMetaPurchaseEventId, trackMetaEvent } from '../utils/metaPixel'
+import { trackGoogleAdsPurchase } from '../utils/googleAds'
 
 const MERCADO_PAGO_SCRIPT_ID = 'mercado-pago-sdk'
 let mercadoPagoScriptPromise = null
@@ -158,7 +159,8 @@ export function Pagamento() {
         throw new Error('Selecione a viagem que deseja desbloquear antes de concluir o pagamento.')
       }
 
-      await userService.completeCheckout({ tripId: id })
+      const checkout = await userService.completeCheckout({ tripId: id })
+      trackGoogleAdsPurchase(paymentResult, { value: planningAmount, role: checkout?.user?.role })
       const purchaseId = resolveMetaPurchaseEventId(paymentResult)
       if (purchaseId) trackMetaEvent(
         'Purchase',
