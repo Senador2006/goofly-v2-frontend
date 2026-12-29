@@ -9,7 +9,9 @@
  * No unload, `releaseDeckToServer` grava aqui **antes** do POST best-effort.
  */
 
-const PREFIX = 'goofly:tdv-deck:'
+// Não restaura cards antigos que ainda não passaram pela nova revisão de nomes.
+// O servidor recupera as cartas emitidas; escolhas já feitas permanecem salvas.
+const PREFIX = 'goofly:tdv-deck:v2:'
 
 function storageKey(tripId) {
   return `${PREFIX}${tripId}`
