@@ -20,7 +20,8 @@ export function getPremiumDayTotals(restriction, dayNum) {
       : typeof rawVisible === 'string'
         ? Number(rawVisible) || 0
         : 0
-  return { totalOnDay, visibleOnDay }
+  const ungeneratedLocked = restriction.previewOnlyGenerated && Number(key) > restriction.previewDays && Number(key) <= restriction.totalDays
+  return ungeneratedLocked ? { totalOnDay, visibleOnDay, ungeneratedLocked: true } : { totalOnDay, visibleOnDay }
 }
 
 export function normalizedPremiumRestriction(restriction) {

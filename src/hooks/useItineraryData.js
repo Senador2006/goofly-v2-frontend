@@ -49,6 +49,7 @@ export function useItineraryData(tripId) {
   /** Coalesce GET itinerary paralelos (unlock + tab + overlay). */
   const refetchInFlightRef = useRef(null)
   const videoRecoveryPollRef = useRef({ tripId, count: 0 })
+  const fullGenerationPollRef = useRef({ tripId, count: 0 })
 
   const refetchItineraryImmediate = useCallback(
     async (options = {}) => {
@@ -103,6 +104,21 @@ export function useItineraryData(tripId) {
     if (refetchTimeoutRef.current) clearTimeout(refetchTimeoutRef.current)
     refetchTimeoutRef.current = setTimeout(refetchItineraryImmediate, 400)
   }, [tripId, refetchItineraryImmediate])
+
+  // The paid expansion can start on GET after approval. Poll status only:
+  // never POST optimize again, never run a hidden timer for an inactive tab.
+  useEffect(() => {
+    if (fullGenerationPollRef.current.tripId !== tripId) fullGenerationPollRef.current = { tripId, count: 0 }
+    if (!itinerary?._access?.fullAccess || !isOptimizerPending(itinerary)
+        || fullGenerationPollRef.current.count >= 100) return undefined
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'hidden' || refetchInFlightRef.current) return
+      fullGenerationPollRef.current.count += 1
+      if (fullGenerationPollRef.current.count >= 100) clearInterval(timer)
+      void refetchItineraryImmediate({ silent: true })
+    }, 6000)
+    return () => clearInterval(timer)
+  }, [tripId, itinerary, refetchItineraryImmediate])
 
   useEffect(() => {
     if (videoRecoveryPollRef.current.tripId !== tripId) {

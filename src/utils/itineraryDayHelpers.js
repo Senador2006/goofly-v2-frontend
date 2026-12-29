@@ -73,8 +73,10 @@ export function buildDateToDayMap(trip) {
     if (!start || !end || start > end) continue
     let cur = start
     while (cur <= end) {
-      map.set(cur, dayNum)
-      dayNum += 1
+      if (!map.has(cur)) {
+        map.set(cur, dayNum)
+        dayNum += 1
+      }
       cur = addUtcCalendarDay(cur)
     }
   }
