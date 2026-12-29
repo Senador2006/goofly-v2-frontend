@@ -1,4 +1,4 @@
-import { getPlaceVideoUrls } from '../../utils/placeImages'
+import { getVerifiedPlaceVideoUrls } from '../../utils/verifiedPlaceVideos'
 import { Icon } from '../common/Icon'
 
 function platformLabel(href) {
@@ -10,7 +10,7 @@ function platformLabel(href) {
 }
 
 export function PlaceVideoLinks({ place }) {
-  const urls = [...new Set(getPlaceVideoUrls(place))].filter(href => {
+  const urls = [...new Set(getVerifiedPlaceVideoUrls(place))].filter(href => {
     try { return ['https:', 'http:'].includes(new URL(href).protocol) } catch { return false }
   })
   if (!urls.length) return null

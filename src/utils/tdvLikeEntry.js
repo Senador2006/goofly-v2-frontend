@@ -18,7 +18,7 @@ export function mergeTdvLikeEntry(server, local) {
   const videos = [...new Set([...getPlaceVideoUrls(local), ...getPlaceVideoUrls(server)])].slice(0, 3)
   if (videos.length) merged.videoLinks = videos
 
-  for (const key of ['description', 'location']) {
+  for (const key of ['description', 'location', 'placeIdentity']) {
     if (server[key] && !local[key]) merged[key] = server[key]
   }
 

@@ -12,6 +12,7 @@ import { TdvPaywall } from './TdvPaywall'
 import { useTdvDeck } from '../../hooks/useTdvDeck'
 import { useTdvSwipe } from '../../hooks/useTdvSwipe'
 import { PlaceVideoLinks } from './PlaceVideoLinks'
+import { getTdvPlacePresentation } from '../../utils/tdvPlacePresentation'
 
 function getPlaceId(p) {
   return getTdvPlaceId(p)
@@ -331,7 +332,7 @@ export function TinderView({
                     className="flex items-start gap-2 text-xs text-foreground dark:text-white/90"
                   >
                     <Icon name="check_circle" className="mt-0.5 shrink-0 text-sm text-primary" />
-                    <span className="line-clamp-2">{place.name}</span>
+                    <span className="line-clamp-2">{getTdvPlacePresentation(place).name}</span>
                   </li>
                 ))}
               </ul>
@@ -361,7 +362,7 @@ export function TinderView({
                   >
                     <Icon name="not_interested" className="mt-0.5 shrink-0 text-sm text-red-500/90 dark:text-red-400/90" />
                     <span className="line-clamp-2 line-through decoration-red-300/80 dark:decoration-red-400/40">
-                      {place.name}
+                      {getTdvPlacePresentation(place).name}
                     </span>
                   </li>
                 ))}
@@ -579,8 +580,13 @@ export function TinderView({
         <div className="pointer-events-none absolute inset-0 z-[10] bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
         <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-[40] px-3 pb-2 pt-5 text-white sm:px-5 sm:pb-3 sm:pt-10">
           <h2 className="mb-0.5 line-clamp-2 text-base font-extrabold leading-tight drop-shadow-md sm:text-2xl">
-            {currentPlace.name}
+            {getTdvPlacePresentation(currentPlace).name}
           </h2>
+          {getTdvPlacePresentation(currentPlace).operator && (
+            <p className="mb-1 text-xs leading-snug text-white/70">
+              Atividades com {getTdvPlacePresentation(currentPlace).operator}
+            </p>
+          )}
           <p className="line-clamp-2 text-sm leading-relaxed text-white/90">
             {currentPlace.description || currentPlace.aiReasoning || 'Descubra este lugar.'}
           </p>

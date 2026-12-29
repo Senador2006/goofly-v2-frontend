@@ -15,6 +15,7 @@ export function buildTdvLikePlaceData(place) {
   const imageUrls = getRealPlaceImageUrls(place)
 
   const placeData = {
+    ...(place.placeIdentity && { placeIdentity: place.placeIdentity }),
     ...(getPlaceVideoUrls(place).length ? { videoLinks: getPlaceVideoUrls(place) } : {}),
     name: place.name,
     description: place.description || place.aiReasoning,
