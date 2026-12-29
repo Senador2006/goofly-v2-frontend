@@ -102,16 +102,18 @@ describe('dateInput DD/MM/AAAA', () => {
     assert.equal(resolveEffectiveDateMin('2026-08-10', { disallowPast: false, now }), '2026-08-10')
   })
 
-  it('soma dias de calendário sem fuso e calcula teto de 15 dias', () => {
+  it('soma dias de calendário sem fuso e calcula teto de 30 dias', () => {
     assert.equal(addCalendarDaysIso('2026-08-20', 1), '2026-08-21')
     assert.equal(addCalendarDaysIso('2026-08-31', 1), '2026-09-01')
     assert.equal(addCalendarDaysIso('2026-12-31', 1), '2027-01-01')
-    assert.equal(tripSpanMaxDepartureIso('2026-08-01'), '2026-08-15')
+    assert.equal(tripSpanMaxDepartureIso('2026-08-01'), '2026-08-30')
+    assert.equal(tripSpanMaxDepartureIso('2026-12-30'), '2027-01-28')
+    assert.equal(tripSpanMaxDepartureIso('2028-02-01'), '2028-03-01')
     assert.equal(clampOrClearIso('2026-08-10', '2026-08-15', '2026-08-20'), '')
     assert.equal(clampOrClearIso('2026-08-18', '2026-08-15', '2026-08-20'), '2026-08-18')
   })
 
-  it('limita duração da viagem a 15 dias inclusivos', () => {
+  it('limita duração da viagem a 30 dias inclusivos', () => {
     assert.equal(countInclusiveCalendarDays('2026-08-01', '2026-08-01'), 1)
     assert.equal(countInclusiveCalendarDays('2026-08-01', '2026-08-15'), 15)
     assert.equal(countInclusiveCalendarDays('2026-08-01', '2026-08-16'), 16)
@@ -122,7 +124,8 @@ describe('dateInput DD/MM/AAAA', () => {
       ]),
       16,
     )
-    assert.ok(MAX_TRIP_DURATION_DAYS === 15)
+    assert.equal(countInclusiveCalendarDays('2026-12-30', '2027-01-28'), 30)
+    assert.ok(MAX_TRIP_DURATION_DAYS === 30)
   })
 
   it('describeDateRangeViolation explica min/max', () => {

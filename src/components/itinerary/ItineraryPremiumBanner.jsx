@@ -6,7 +6,8 @@ import { tripService } from '../../services/tripService'
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
 export function ItineraryPremiumBanner({ tripId, restriction, onAdminUnlock, showAdminUnlock }) {
-  const eligible = Boolean(tripId && restriction?.total > restriction?.visible)
+  const previewOnly = restriction?.previewOnlyGenerated && restriction?.totalDays > restriction?.previewDays
+  const eligible = Boolean(tripId && (previewOnly || restriction?.total > restriction?.visible))
   const [quote, setQuote] = useState(null)
   useEffect(() => {
     if (!eligible) return
@@ -29,13 +30,15 @@ export function ItineraryPremiumBanner({ tripId, restriction, onAdminUnlock, sho
         <div className="rounded-xl border border-border-light bg-white/65 p-3 dark:border-border-dark dark:bg-card-dark">
           <h2 className="text-sm font-bold text-foreground dark:text-white">Sua prévia gratuita</h2>
           <p className="mt-1 text-xs text-text-secondary">
-            {restriction.visible} de {restriction.total} atividades visíveis, com horários e mapa das paradas disponíveis.
+            {previewOnly
+              ? `Primeiro dia da sua viagem, com ${restriction.visible} atividades, horários e mapa.`
+              : `${restriction.visible} de ${restriction.total} atividades visíveis, com horários e mapa das paradas disponíveis.`}
           </p>
         </div>
         <div className="rounded-xl border border-amber-500/40 bg-primary/10 p-3">
           <h2 className="text-sm font-bold text-foreground dark:text-white">Planejamento Completo</h2>
           <ul className="mt-1 space-y-1 text-xs text-text-secondary">
-            <li>Todos os dias e as {restriction.total} atividades</li>
+            <li>{previewOnly ? `Roteiro completo para os ${restriction.totalDays} dias da viagem` : `Todos os dias e as ${restriction.total} atividades`}</li>
             <li>Comparação de transporte por trecho</li>
             <li>Assistente de documentos e checklist por IA</li>
           </ul>

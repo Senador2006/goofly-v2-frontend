@@ -53,7 +53,9 @@ export function ItineraryRoteiroTimeline({
           <Icon name="lock" className="text-[2.85rem] sm:text-[3.25rem] mb-4 mx-auto opacity-95 text-amber-800 dark:text-amber-400" />
           <p className="text-sm font-bold text-[#1c1c0d] dark:text-white">Dia bloqueado na prévia</p>
           <p className="text-xs sm:text-sm text-text-secondary mt-2 max-w-[18.5rem] mx-auto leading-relaxed">
-            {view.selectedDayPremium?.totalOnDay === 1 ? (
+            {view.selectedDayPremium?.ungeneratedLocked ? (
+              <>Desbloqueie o planejamento para gerar este dia do roteiro.</>
+            ) : view.selectedDayPremium?.totalOnDay === 1 ? (
               <>Há <span className="font-semibold">1 parada</span> planejada neste dia dentro do plano completo.</>
             ) : (
               <>Há <span className="font-semibold">{view.selectedDayPremium?.totalOnDay} paradas</span> planejadas neste dia dentro do plano completo.</>

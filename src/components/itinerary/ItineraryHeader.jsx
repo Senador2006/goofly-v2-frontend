@@ -79,7 +79,8 @@ export function ItineraryHeader({ view, modes, edit, actions, page }) {
             {!modes.isPlanning && view.activities.length > 0 ? (
               <span className="text-text-secondary/80">
                 {' '}· {view.activities.length} {view.activities.length === 1 ? 'parada' : 'paradas'}
-                {view.premiumRestriction?.total ? ` (${view.premiumRestriction.visible}/${view.premiumRestriction.total} visíveis)` : ''}
+                {view.premiumRestriction?.previewOnlyGenerated ? ' · prévia do primeiro dia'
+                  : view.premiumRestriction?.total ? ` (${view.premiumRestriction.visible}/${view.premiumRestriction.total} visíveis)` : ''}
               </span>
             ) : null}
           </p>
@@ -161,7 +162,7 @@ export function ItineraryHeader({ view, modes, edit, actions, page }) {
                 getDayState={(day) => {
                   const peek = view.previewDayMapsReady && view.premiumRestriction && !modes.hasFullAccess && !modes.isPlanning ? getPremiumDayTotals(view.premiumRestriction, day) : null
                   return {
-                    dayLockedPremium: view.previewDayMapsReady && peek?.totalOnDay > 0 && peek.visibleOnDay === 0,
+                    dayLockedPremium: view.previewDayMapsReady && (peek?.ungeneratedLocked || peek?.totalOnDay > 0) && peek.visibleOnDay === 0,
                     dayPartialPremium: view.previewDayMapsReady && peek != null && peek.totalOnDay > 0 && peek.visibleOnDay > 0 && peek.totalOnDay > peek.visibleOnDay,
                     isActive: view.effectiveSelectedDay === day,
                   }

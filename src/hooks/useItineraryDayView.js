@@ -95,7 +95,7 @@ export function useItineraryDayView({
       !hasFullAccess &&
       Boolean(premiumRestriction) &&
       selectedDayPremium != null &&
-      selectedDayPremium.totalOnDay > 0 &&
+      (selectedDayPremium.ungeneratedLocked || selectedDayPremium.totalOnDay > 0) &&
       selectedDayPremium.visibleOnDay === 0 &&
       !isPlanning
     const hiddenPremiumStopsSameDay =
@@ -130,7 +130,8 @@ export function useItineraryDayView({
       trackedMapHighlight: trackedMapIndex >= 0 ? trackedMapIndex : null,
       premiumRestriction,
       showPremiumOffer: showRoteiroSidebar && !isPlanning && !hasFullAccess
-        && (premiumRestriction?.total ?? 0) > (premiumRestriction?.visible ?? 0),
+        && ((premiumRestriction?.total ?? 0) > (premiumRestriction?.visible ?? 0)
+          || (premiumRestriction?.previewOnlyGenerated && premiumRestriction.totalDays > premiumRestriction.previewDays)),
       previewDayMapsReady,
       selectedDayPremium,
       isSelectedDayPremiumLockedUi,

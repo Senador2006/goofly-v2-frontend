@@ -64,13 +64,20 @@ describe('newTripStep1Validation', () => {
     assert.ok(errors.some((e) => e.code === 'dest_sequence'))
   })
 
-  it('rejeita span acima 15 dias', () => {
+  it('rejeita span acima 30 dias', () => {
     const start = '2030-01-01'
     const end = '2030-02-20' // 51 dias
     const errors = collectStep1Errors([
       dest({ arrivalDate: start, departureDate: end }),
     ])
     assert.ok(errors.some((e) => e.code === 'trip_span_exceeded'))
+  })
+
+  it('aceita 30 dias e rejeita o dia seguinte, inclusive na virada de ano', () => {
+    const start = '2030-12-30'
+    assert.deepEqual(collectStep1Errors([dest({ arrivalDate: start, departureDate: '2031-01-28' })]), [])
+    const errors = collectStep1Errors([dest({ arrivalDate: start, departureDate: '2031-01-29' })])
+    assert.ok(errors.some(e => e.code === 'trip_span_exceeded' && e.message.includes('30 dias')))
   })
 
   it('aceita destino válido futuro', () => {
