@@ -63,6 +63,10 @@ export function usePlanningModes({
   const tdvUiActive = (isPlanning && mode === MODE_TDV) || tdvOverlayOpen
 
   useEffect(() => {
+    if (finalizingTdv && mode === MODE_TDV) setMode(MODE_ROTEIRO)
+  }, [finalizingTdv, mode])
+
+  useEffect(() => {
     if (!isPlanning && mode === MODE_TDV) {
       setMode(MODE_ROTEIRO)
     }

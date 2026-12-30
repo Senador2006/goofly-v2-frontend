@@ -28,11 +28,11 @@ test('C18: overlay postUnlock não passa onItineraryUpdate (sem refetch/Serper p
   assert.doesNotMatch(overlayBlock, /onItineraryUpdate/)
 })
 
-test('C18: planning TDV mantém onItineraryUpdate para preview de regen', () => {
+test('C22: planning TDV salva votos sem recarregar roteiro antes da geração explícita', () => {
   const planningIdx = mapColumnSrc.indexOf('tdvMode="planning"')
   assert.ok(planningIdx > 0)
   const before = mapColumnSrc.lastIndexOf('<TinderView', planningIdx)
   const after = mapColumnSrc.indexOf('/>', planningIdx)
   const planningBlock = mapColumnSrc.slice(before, after + 2)
-  assert.match(planningBlock, /onItineraryUpdate=\{refetchItinerary\}/)
+  assert.doesNotMatch(planningBlock, /onItineraryUpdate=/)
 })

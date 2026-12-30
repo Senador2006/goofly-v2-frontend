@@ -212,6 +212,9 @@ export function useTdvDeck({
       trackGaEvent('tdv_search_duration', {
         duration_ms: Math.round(performance.now() - discoverStartedAt),
         result: res.places?.length ? 'ready' : 'empty',
+        agent_ms: res.timings?.agentMs,
+        validation_ms: res.timings?.verificationMs,
+        research_ms: res.timings?.researchMs,
       })
 
       const likedFromRes = Array.isArray(res.likedPlaces) ? res.likedPlaces : []
@@ -484,7 +487,7 @@ export function useTdvDeck({
   const likedCount = likedPlaces.length
   const dislikedCount = dislikedPlaces.length
   useEffect(() => {
-    if (!isActive || !tripId || loading || deckUnavailable || freeCapReached || paidBatchCapReached || finalizingTdv) return
+    if (!isActive || !tripId || !introReady || loading || deckUnavailable || freeCapReached || paidBatchCapReached || finalizingTdv) return
     const n = placesCount
     if (n >= DECK_MAX_PLACES) return
     if (n > PREFETCH_WHEN_REMAINING_AT_MOST) return
@@ -688,6 +691,7 @@ export function useTdvDeck({
     tripId,
     loading,
     placesCount,
+    introReady,
     deckUnavailable,
     freeCapReached,
     paidBatchCapReached,

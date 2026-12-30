@@ -24,6 +24,7 @@ function unwrapDiscover(res) {
     placesSource: meta.placesSource ?? null,
     tdvLimit: meta.tdvLimit ?? null,
     agentMs: typeof meta.agentMs === 'number' ? meta.agentMs : null,
+    timings: meta.timings || null,
     likedPlaces: summary.likedPlaces ?? [],
     dislikedPlaces: summary.dislikedPlaces ?? [],
   }

@@ -18,7 +18,6 @@ export function ItineraryRoteiroMapColumn({
   mapUi,
   finalizingTdv,
   handleFinalizeTdv,
-  refetchItinerary,
   refetchItineraryImmediate,
 }) {
   const showDocuments = modes.mode === MODE_DOCUMENTOS
@@ -31,7 +30,7 @@ export function ItineraryRoteiroMapColumn({
     <section className={`min-w-0 flex flex-col relative overflow-hidden ${modes.mode === MODE_ROTEIRO ? edit.likeReplace.open ? 'hidden lg:flex flex-1 min-h-0 bg-background-light dark:bg-background-dark/40' : 'hidden lg:flex flex-1 min-h-0 bg-gray-200 dark:bg-gray-900/50' : 'flex-1 min-h-0'}`}>
       {modes.isPlanning ? (
         <div className={`flex-1 flex flex-col min-h-0 overflow-hidden ${modes.mode === MODE_TDV ? '' : 'hidden'}`} aria-hidden={modes.mode !== MODE_TDV}>
-          <TinderView tripId={tripId} trip={trip} onItineraryUpdate={refetchItinerary} isActive={modes.mode === MODE_TDV} onTdvSatisfied={handleFinalizeTdv} finalizingTdv={finalizingTdv} tdvMode="planning" warnTdvLockOnGenerate={!modes.hasFullAccess} />
+          <TinderView tripId={tripId} trip={trip} isActive={modes.mode === MODE_TDV} onTdvSatisfied={handleFinalizeTdv} finalizingTdv={finalizingTdv} tdvMode="planning" warnTdvLockOnGenerate={!modes.hasFullAccess} />
         </div>
       ) : null}
       <div className={`flex-1 flex flex-col min-h-0 overflow-hidden bg-white dark:bg-card-dark ${modes.mode === MODE_DOCUMENTOS ? 'flex' : 'hidden'}`}>

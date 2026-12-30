@@ -8,6 +8,7 @@ import { ItineraryDragGhost } from './ItineraryDragGhost'
 import { RoteiroModifyDragGhost } from './RoteiroModifyDragGhost'
 import { ItineraryPrintView } from './ItineraryPrintView'
 import { accommodationNeedsReorganize } from '../../utils/accommodationStayContract'
+import { isOptimizerPending } from '../../utils/optimizerPollHelpers'
 
 export function ItineraryGlobalOverlays({
   trip,
@@ -47,7 +48,9 @@ export function ItineraryGlobalOverlays({
       <ReorganizeStayDialog open={Boolean(stay.reorganizePrompt)} stayName={stay.reorganizePrompt?.name} onKeep={() => stay.setReorganizePrompt(null)} onReorganize={stay.handleReorganizeStay} />
       <DeletePlanningOverlay open={actions.showDeleteConfirm} onClose={() => actions.setShowDeleteConfirm(false)} onConfirm={actions.handleDeletePlanning} deleting={actions.deleting} tripLabel={destLabel} />
       <FinalizeItineraryOverlay
-        open={page.finalizingTdv || page.reorganizingStay}
+        open={page.finalizingTdv || page.reorganizingStay || isOptimizerPending(page.itinerary)}
+        visibleActivities={view.activities.length}
+        blocking={page.reorganizingStay && !page.finalizingTdv}
         title={page.reorganizingStay && !page.finalizingTdv ? 'Reorganizando o roteiro' : undefined}
         description={page.reorganizingStay && !page.finalizingTdv ? 'O otimizador está ajustando as paradas em torno da hospedagem.' : undefined}
       />

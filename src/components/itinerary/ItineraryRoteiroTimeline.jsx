@@ -11,6 +11,7 @@ import { RoteiroModifyActivityRow } from './RoteiroModifyActivityRow'
 import { RoteiroModifyInsertZone } from './RoteiroModifyInsertZone'
 import { RoteiroStopsSkeleton } from './RoteiroStopsSkeleton'
 import { getActivityDayNumber } from '../../utils/itineraryDayHelpers'
+import { isOptimizerPending } from '../../utils/optimizerPollHelpers'
 
 export function ItineraryRoteiroTimeline({
   view,
@@ -22,6 +23,7 @@ export function ItineraryRoteiroTimeline({
 }) {
   let activityCardIndex = 0
   const unitCount = view.dayEditUnits?.length ?? view.dayRouteActivities.length
+  const generationPending = page.finalizingTdv || isOptimizerPending(page.itinerary)
 
   return (
     <div
@@ -33,7 +35,7 @@ export function ItineraryRoteiroTimeline({
           : '')
       }
     >
-      {modes.isPlanning ? (
+      {modes.isPlanning && !generationPending ? (
         <div className="mb-5 rounded-2xl border border-primary/35 bg-gradient-to-br from-primary/[0.08] to-transparent dark:from-primary/15 p-4 sm:p-5">
           <p className="text-sm font-bold text-[#1c1c0d] dark:text-white">{page.t('tdv.conclude_title')}</p>
           <p className="text-xs sm:text-sm text-text-secondary mt-1.5 leading-relaxed">{page.t('tdv.conclude_body')}</p>
@@ -45,7 +47,7 @@ export function ItineraryRoteiroTimeline({
           {page.finalizeError ? <p className="mt-2 text-xs text-red-600 dark:text-red-400 leading-relaxed" role="alert">{page.finalizeError}</p> : null}
         </div>
       ) : null}
-      {view.showPremiumOffer ? (
+      {view.showPremiumOffer && !generationPending ? (
         <ItineraryPremiumBanner tripId={page.tripId} restriction={view.premiumRestriction} showAdminUnlock={page.isAdmin} onAdminUnlock={page.handleAdminUnlock} />
       ) : null}
       {view.isSelectedDayPremiumLockedUi ? (
@@ -267,8 +269,8 @@ export function ItineraryRoteiroTimeline({
           <p className="text-xs sm:text-sm mt-2">Troque o dia acima {!modes.hasFullAccess && view.premiumRestriction ? 'ou desbloqueie o roteiro completo.' : '.'}</p>
         </div>
       ) : null}
-      {page.itineraryLoading && view.dayActivities.length === 0 && !page.itineraryError ? <div className="mb-4"><RoteiroStopsSkeleton /></div> : null}
-      {view.activities.length === 0 && !page.itineraryLoading && !page.itineraryError ? (
+      {(page.itineraryLoading || generationPending) && view.dayActivities.length === 0 && !page.itineraryError ? <div className="mb-4"><RoteiroStopsSkeleton /></div> : null}
+      {view.activities.length === 0 && !generationPending && !page.itineraryLoading && !page.itineraryError ? (
         <div className="text-center py-10 px-4 text-text-secondary rounded-2xl border border-dashed border-border-light dark:border-border-dark">
           <Icon name="route" className="text-4xl mb-3 opacity-40 mx-auto text-primary" />
           <p className="text-sm font-medium text-[#1c1c0d] dark:text-white">Nenhuma atividade ainda</p>
