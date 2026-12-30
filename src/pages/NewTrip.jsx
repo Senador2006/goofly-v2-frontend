@@ -55,10 +55,12 @@ function NewTripForm({ initialDestination, origin }) {
   const navProps = {
     step: wizard.step,
     skipStay: wizard.skipStay,
+    hasAccommodation: wizard.hasAccommodation,
     loading: createTrip.loading,
     handleBack: wizard.handleBack,
     handleNextClick: wizard.handleNextClick,
     handleCreateTripClick: createTrip.handleCreateTripClick,
+    handleOptionalStepClick: () => wizard.tryGoToStep(wizard.step === 1 ? 2 : 4),
   }
 
   return (
@@ -66,10 +68,10 @@ function NewTripForm({ initialDestination, origin }) {
       <div className="hidden md:block">
         <Header
           title="Nova Viagem"
-          subtitle="Preencha o formulário para criar sua próxima aventura"
+          subtitle="Destino, datas e interesses. O restante é opcional."
         />
       </div>
-      <p className="mb-4 text-sm text-text-secondary">Monte sua viagem e veja uma prévia do roteiro sem login. Para liberar o planejamento completo, entre na conta e pague uma única vez por viagem.</p>
+      <p className="mb-4 text-sm text-text-secondary">Escolha seu destino e o que gosta de fazer. Depois, selecione lugares e veja o primeiro dia do roteiro grátis, sem login. O roteiro completo é pago por viagem.</p>
       {isQaSession() && <p role="status" className="mb-4 rounded-xl bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">Modo de teste: esta tentativa será separada dos números de clientes no funil.</p>}
       <NewTripStepTabs
         step={wizard.step}
@@ -78,7 +80,12 @@ function NewTripForm({ initialDestination, origin }) {
         setStayNotice={wizard.setStayNotice}
       />
       <form
-        onSubmit={wizard.handleFormSubmit}
+        onSubmit={(event) => {
+          if (wizard.step >= 3) {
+            event.preventDefault()
+            createTrip.handleCreateTripClick()
+          } else wizard.handleFormSubmit(event)
+        }}
         className="bg-white dark:bg-card-dark rounded-xl p-4 md:p-8 border border-border-light dark:border-border-dark min-w-0 max-w-full overflow-x-clip md:overflow-visible"
       >
         <NewTripFormAlerts

@@ -36,7 +36,7 @@ export function NewTripFormAlerts({
           <p>{stayNotice}</p>
         </div>
       )}
-      {mapsUnavailable && (
+      {mapsUnavailable && step <= 2 && (
         <div
           className="mb-6 p-4 bg-amber-500/10 text-amber-900 dark:text-amber-100 rounded-xl text-sm leading-relaxed"
           role="alert"

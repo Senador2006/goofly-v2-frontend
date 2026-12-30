@@ -55,6 +55,9 @@ export function useCreateTrip({
     setLoading(true)
     clearFormErrors()
     try {
+      // Load the next screen during the existing request, without mounting it.
+      // This downloads code only: no discovery or paid generation is started.
+      void import('../pages/Itinerary').catch(() => {})
       const payload = buildNewTripPayload(formDataRef.current)
       const trip = await tripService.createTrip(payload, {
         signal: ac.signal,

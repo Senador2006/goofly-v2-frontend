@@ -547,7 +547,10 @@ export function TinderView({
             />
           </div>
         ) : null}
-        <button ref={finalizeBtnRef} type="button" onClick={() => setFinalizeConfirmOpen(open => !open)} disabled={finalizingTdv} aria-expanded={finalizeConfirmOpen} aria-haspopup="dialog" className={`w-full min-h-11 rounded-full border px-4 text-sm font-bold disabled:opacity-40 ${totalLikes > 0 ? 'border-primary bg-primary text-black' : 'border-zinc-300 text-text-secondary dark:border-white/20'}`}>
+        <button ref={finalizeBtnRef} type="button" onClick={() => {
+          setBalloonLockWarnOpen(warnTdvLockOnGenerate)
+          setFinalizeConfirmOpen(open => !open)
+        }} disabled={finalizingTdv} aria-expanded={finalizeConfirmOpen} aria-haspopup="dialog" className={`w-full min-h-11 rounded-full border px-4 text-sm font-bold disabled:opacity-40 ${totalLikes > 0 ? 'border-primary bg-primary text-black' : 'border-zinc-300 text-text-secondary dark:border-white/20'}`}>
           {finalizingTdv ? t('tdv.finalize_generating') : isPostUnlock ? t('tdv.modify_cta') : 'Montar meu roteiro'}
         </button>
       </div>

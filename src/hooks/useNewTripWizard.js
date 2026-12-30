@@ -83,7 +83,7 @@ export function useNewTripWizard({ mapsReady, mapsUnavailable }, initialDestinat
     goToStep(3)
   }
 
-  const advanceStepAfterValidation = (fromStep, data = formDataRef.current) => {
+  const advanceStepAfterValidation = (fromStep, data = formDataRef.current, nextStep = fromStep + 1) => {
     const list = collectForStep(fromStep, data)
     if (list.length > 0) {
       showStepErrors(list)
@@ -101,14 +101,17 @@ export function useNewTripWizard({ mapsReady, mapsUnavailable }, initialDestinat
       return
     }
     setStayNotice(null)
-    if (fromStep < 4) goToStep(fromStep + 1)
+    if (fromStep < 4) goToStep(nextStep)
   }
 
+  const hasStay = (data) => (data.accommodations || []).some(accommodationHasContent)
   const handleNextClick = () => {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        advanceStepAfterValidation(stepRef.current, formDataRef.current)
+        const current = stepRef.current
+        const data = formDataRef.current
+        advanceStepAfterValidation(current, data, current === 1 && !hasStay(data) ? 3 : current + 1)
       })
     })
   }
@@ -116,7 +119,7 @@ export function useNewTripWizard({ mapsReady, mapsUnavailable }, initialDestinat
     clearFormErrors()
     setStayNotice(null)
     setPendingStayAdvance(null)
-    if (step > 1) setStep(step - 1)
+    if (step > 1) setStep(step === 3 && !hasStay(formDataRef.current) ? 1 : step - 1)
   }
   const tryGoToStep = (next) => {
     if (next === step) return
@@ -173,6 +176,7 @@ export function useNewTripWizard({ mapsReady, mapsUnavailable }, initialDestinat
     tryGoToStep,
     handleFormSubmit,
     skipStay,
+    hasAccommodation: hasStay(formData),
     unlockedStep: furthestUnlockedStep(maxReachedStep),
     bannerMessages: [...errors.map((e) => e.message), ...(apiError ? [apiError] : [])],
     todayIso,
