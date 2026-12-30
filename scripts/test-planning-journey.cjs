@@ -19,6 +19,8 @@ const itinerary = { activities:[{...place,title:place.name,day:1,startTime:'10:0
     const steps = []
     let trip, ready = false, guest = false, paymentRequests = 0, createRequests = 0, finalizeRequests = 0
     let createResponded = false, nextScreenLoadedDuringCreate = false
+    let sessionResolved = false, prematurePrefetch = 0, generationReads = 0, peakGenerationReads = 0, generationEpoch = 0
+    const activeGenerationReads = new Map()
     page.on('request', request => {
       if (/\/assets\/Itinerary-[^/]+\.js/.test(request.url()) && !createResponded) nextScreenLoadedDuringCreate = true
     })
@@ -36,7 +38,12 @@ const itinerary = { activities:[{...place,title:place.name,day:1,startTime:'10:0
         return respond({recorded:true})
       }
       if (path.includes('payments')) paymentRequests++
-      if (path.includes('discover/session')) return respond({id:'session-test'})
+      if (path.includes('discover/session')) {
+        await new Promise(resolve => setTimeout(resolve, 500))
+        sessionResolved = true
+        return route.fulfill({json:{data:[place,{...place,id:'place-opera',name:'Palais Garnier'}],totalLikes:0,placesSource:'agent',summary:{likedPlaces:[],dislikedPlaces:[]}}})
+      }
+      if (path.endsWith('/discover') && !sessionResolved) prematurePrefetch++
       if (path.includes('/discover')) return route.fulfill({json:{data:[place,{...place,id:'place-opera',name:'Palais Garnier'}],totalLikes:0,placesSource:'agent',summary:{likedPlaces:[],dislikedPlaces:[]}}})
       if (path.endsWith('/like')) return respond({totalLikes:1})
       if (path === '/trips' && post) {
@@ -51,10 +58,20 @@ const itinerary = { activities:[{...place,title:place.name,day:1,startTime:'10:0
         assert.equal(guest,true)
         trip.status = 'ativa'
         ready = true
-        return respond({trip,itinerary,optimizerPending:false})
+        return respond({trip,itinerary:{...itinerary,activities:[],optimization_score:null,optimizer_meta:{status:'running'}},optimizerPending:true})
       }
       if (path === '/trips/'+tripId) return respond(trip)
-      if (path === '/trips/'+tripId+'/itinerary') return respond(ready ? itinerary : {activities:[]})
+      if (path === '/trips/'+tripId+'/itinerary') {
+        if (!ready) return respond({activities:[]})
+        generationReads++
+        const epoch = generationEpoch
+        const active = (activeGenerationReads.get(epoch) || 0) + 1
+        activeGenerationReads.set(epoch, active)
+        peakGenerationReads = Math.max(peakGenerationReads, active)
+        await new Promise(resolve => setTimeout(resolve, 250))
+        activeGenerationReads.set(epoch, activeGenerationReads.get(epoch) - 1)
+        return respond(generationReads < 4 ? {...itinerary,activities:generationReads > 1 ? itinerary.activities : [],optimization_score:null,optimizer_meta:{status:'running'}} : itinerary)
+      }
       if (path.includes('planning-price')) return respond({amount:39.99})
       if (path.includes('google') || path.includes('maps')) return respond(null,503)
       return respond({})
@@ -111,6 +128,7 @@ const itinerary = { activities:[{...place,title:place.name,day:1,startTime:'10:0
     await page.getByRole('heading',{name:'Preferências Detalhadas'}).waitFor()
     await page.getByLabel('Orçamento total do roteiro (opcional)',{exact:true}).fill('500')
     await page.getByRole('button',{name:'Voltar',exact:true}).click()
+    generationEpoch++
     await page.reload({waitUntil:'domcontentloaded'})
     await page.getByRole('heading',{name:'Interesses e Preferências'}).waitFor()
     assert.equal(createRequests, 0)
@@ -118,6 +136,7 @@ const itinerary = { activities:[{...place,title:place.name,day:1,startTime:'10:0
     await page.screenshot({path:`planning-interests-${viewport.width}.local.png`,fullPage:true})
     await page.getByRole('button',{name:'Escolher lugares',exact:true}).evaluate(button => { button.click(); button.click() })
     await page.getByRole('button',{name:'Quero conhecer',exact:true}).waitFor({timeout:20000})
+    assert.equal(prematurePrefetch, 0)
     assert.equal(createRequests, 1)
     assert.equal(trip.budget, 500)
     assert.equal(nextScreenLoadedDuringCreate, true)
@@ -126,10 +145,22 @@ const itinerary = { activities:[{...place,title:place.name,day:1,startTime:'10:0
     assert.equal(finalizeRequests, 0)
     await page.getByText('Ao gerar o roteiro no modo gratuito', {exact:false}).first().waitFor()
     await page.getByRole('button',{name:'Gerar mesmo assim'}).click()
+    await page.getByRole('status',{name:'Geração do roteiro em andamento'}).waitFor()
+    await page.getByText('Musée du Louvre',{exact:true}).first().waitFor()
+    assert.equal(counts.preview, 0)
+    assert.notEqual(await page.evaluate(() => document.body.style.overflow),'hidden')
+    assert.equal(await page.getByText('Nenhuma atividade ainda',{exact:true}).count(),0)
+    await page.screenshot({path:`generation-live-${viewport.width}.local.png`,fullPage:true})
+    // The old document's aborted request may finish on the server after a reload.
+    // Assert one reader per live document; the job itself must still have one POST.
+    generationEpoch++
+    await page.reload({waitUntil:'domcontentloaded'})
+    await page.getByRole('status',{name:'Geração do roteiro em andamento'}).waitFor({state:'hidden'})
     const unlock=page.locator('a[href^="/pagamento"]').first()
     await unlock.waitFor({timeout:11000}).catch(async error=>{console.log(page.url(),await page.locator('body').innerText(),steps,errors);throw error})
     assert.match(page.url(),/\/itinerary/)
     assert.equal(await page.getByText('Musée du Louvre',{exact:true}).first().isVisible(),true)
+    for (let retry = 0; retry < 30 && !counts.preview; retry++) await page.waitForTimeout(100)
     await unlock.click()
     await page.waitForURL(/\/login\?returnTo=/,{timeout:10000})
     assert.match(decodeURIComponent(page.url()),/\/pagamento\?tripId=/)
@@ -139,10 +170,11 @@ const itinerary = { activities:[{...place,title:place.name,day:1,startTime:'10:0
     assert.equal(steps[0].origin,'vsl')
     assert.equal(paymentRequests,0)
     assert.equal(finalizeRequests,1)
+    assert.equal(peakGenerationReads,1)
     const unexpected = errors.filter(({message,stack}) => message !== 'canceled' && !stack.includes('goofly-vsl.goofly.com.br'))
     assert.deepEqual(unexpected,[])
     await page.close()
-    console.log(viewport.width, 'PASS caminho curto 2 telas → validação de interesse → TDV → confirmação única → prévia gratuita → login apenas no pagamento; origem VSL/QA; zero chamadas de pagamento')
+    console.log(viewport.width, 'PASS TDV sem prefetch duplicado; paradas reais enquanto pendente, sem modal; refresh retoma sem POST; um poll por vez; prévia gratuita → login apenas no pagamento; origem VSL/QA; zero chamadas de pagamento')
     }
   } finally { await browser.close(); await new Promise(resolve => server.httpServer.close(resolve)) }
 })().catch(error=>{console.error(error);process.exit(1)})

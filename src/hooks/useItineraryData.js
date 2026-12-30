@@ -11,6 +11,7 @@ import {
 } from '../utils/optimizerPollHelpers'
 import { useAuth } from '../context/AuthContext'
 import { accountWallPath } from '../utils/accountWall'
+import { readFinalizeTdvSession } from '../utils/finalizeTdvSession'
 
 export function itineraryActivitiesSignature(itineraryData) {
   return (itineraryData?.activities || [])
@@ -109,10 +110,10 @@ export function useItineraryData(tripId) {
   // never POST optimize again, never run a hidden timer for an inactive tab.
   useEffect(() => {
     if (fullGenerationPollRef.current.tripId !== tripId) fullGenerationPollRef.current = { tripId, count: 0 }
-    if (!itinerary?._access?.fullAccess || !isOptimizerPending(itinerary)
+    if (!isOptimizerPending(itinerary) || readFinalizeTdvSession(tripId)
         || fullGenerationPollRef.current.count >= 100) return undefined
     const timer = setInterval(() => {
-      if (document.visibilityState === 'hidden' || refetchInFlightRef.current) return
+      if (document.visibilityState === 'hidden' || refetchInFlightRef.current || readFinalizeTdvSession(tripId)) return
       fullGenerationPollRef.current.count += 1
       if (fullGenerationPollRef.current.count >= 100) clearInterval(timer)
       void refetchItineraryImmediate({ silent: true })

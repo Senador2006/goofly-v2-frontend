@@ -53,7 +53,6 @@ export function Itinerary() {
     setError,
     itineraryError,
     dateToDayMap,
-    refetchItinerary,
     refetchItineraryImmediate,
     retryItineraryLoad,
     reorganizingStay,
@@ -82,7 +81,7 @@ export function Itinerary() {
   const finalize = useFinalizeTdv({
     tripId,
     trip,
-    loading,
+    loading: loading || itineraryLoading,
     itinerary,
     hasFullAccess: hasItineraryFullAccess(itinerary, trip),
     setTrip,
@@ -341,7 +340,6 @@ export function Itinerary() {
             mapUi={mapUi}
             finalizingTdv={finalize.finalizingTdv}
             handleFinalizeTdv={finalize.handleFinalizeTdv}
-            refetchItinerary={refetchItinerary}
             refetchItineraryImmediate={refetchItineraryImmediate}
           />
           <ItineraryTdvOverlayShell

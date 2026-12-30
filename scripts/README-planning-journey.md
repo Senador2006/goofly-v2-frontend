@@ -20,5 +20,6 @@ Em desktop (1440 × 960) e celular (390 × 844), verifica:
 - TDV, aviso de bloqueio no gratuito e uma confirmação antes de gerar a prévia.
 - Roteiro sem login, login somente ao acessar o pagamento, origem VSL e tentativa de QA.
 - Etapas principais do funil, uma finalização e nenhuma chamada ao pagamento.
+- Primeira busca sem prefetch concorrente; resultados pendentes visíveis sem modal; refresh retoma a mesma geração com apenas um poll em voo e sem novo POST.
 
 As imagens `planning-interests-*.local.png` são artefatos locais. O teste usa o fallback manual porque o Maps está bloqueado de propósito. As durações das fixtures não representam a latência real dos agentes. Este teste não certifica o provedor de pagamento, nem substitui a conferência do deploy.
