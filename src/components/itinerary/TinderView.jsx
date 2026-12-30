@@ -13,6 +13,7 @@ import { useTdvDeck } from '../../hooks/useTdvDeck'
 import { useTdvSwipe } from '../../hooks/useTdvSwipe'
 import { PlaceVideoLinks } from './PlaceVideoLinks'
 import { getTdvPlacePresentation } from '../../utils/tdvPlacePresentation'
+import { recordPlanningStep } from '../../services/planningFunnel'
 
 function getPlaceId(p) {
   return getTdvPlaceId(p)
@@ -90,6 +91,13 @@ export function TinderView({
   })
 
   const currentPlace = places[currentIndex]
+  useEffect(() => {
+    if (tripId && isActive) void recordPlanningStep({ stage: 'tdv_opened', tripId })
+  }, [tripId, isActive])
+  const hasReadyCard = Boolean(isActive && !loading && currentPlace)
+  useEffect(() => {
+    if (tripId && hasReadyCard) void recordPlanningStep({ stage: 'tdv_ready', tripId })
+  }, [tripId, hasReadyCard])
   const {
     swipeFeedback,
     undoStack,

@@ -35,9 +35,10 @@ function FunnelRows({ counts, rows, baseline }) {
               <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
                 <div className="h-full rounded-full bg-primary" style={{ width: (share * 100) + '%' }} />
               </div>
-              {previous > 0 && (
+              {previous > 0 && count <= previous && (
                 <p className="mt-1 text-xs text-text-secondary">{percent.format(count / previous)} avançaram · {integer.format(previous - count)} ainda não avançaram</p>
               )}
+              {previous > 0 && count > previous && <p className="mt-1 text-xs text-text-secondary">Cobertura diferente entre etapas; taxa indisponível.</p>}
             </div>
           </li>
         )
@@ -130,6 +131,21 @@ export function PlanningFunnel() {
         {current && !counts && <p className="text-sm text-red-600 dark:text-red-400">Não foi possível carregar o funil.</p>}
         {counts?.started === 0 && <p className="mb-3 text-sm text-text-secondary">Nenhuma tentativa para estes filtros.</p>}
         {counts && <FunnelRows counts={counts} rows={stages} baseline={counts.started} />}
+        {counts?.tdv_opened != null && <section className="mt-5 rounded-xl border border-border-light p-4 dark:border-border-dark" aria-labelledby="tdv-generation-title">
+          <h3 id="tdv-generation-title" className="text-base font-bold text-foreground dark:text-white">TDV e geração do roteiro</h3>
+          <dl className="mt-3 grid gap-2 text-sm text-foreground dark:text-white">
+            {[
+              ['tdv_opened', 'Abriu o Tinder de viagem'], ['tdv_ready', 'Recebeu pelo menos um card'],
+              ['generation_started', 'Solicitou a geração do roteiro'], ['generation_failed', 'Viu uma falha ou tempo esgotado na geração'],
+            ].map(([key, label]) => <div className="flex justify-between gap-3" key={key}><dt>{label}</dt><dd className="font-bold tabular-nums">{integer.format(counts[key] || 0)}</dd></div>)}
+          </dl>
+          <p className="mt-3 text-xs text-text-secondary">Estas etapas têm medição nova; eventos antigos não foram reconstruídos. O TDV é opcional e as contagens não formam uma sequência obrigatória. Falha observada não é desistência.</p>
+        </section>}
+        {counts?.payment_form != null && <section className="mt-5 rounded-xl border border-border-light p-4 dark:border-border-dark" aria-labelledby="payment-ready-title">
+          <h3 id="payment-ready-title" className="text-base font-bold text-foreground dark:text-white">Tela de pagamento disponível</h3>
+          <p className="mt-2 text-sm text-foreground dark:text-white"><strong>{integer.format(counts.payment_form)}</strong> tentativas abriram a tela com a viagem selecionada e o preço carregado.</p>
+          <p className="mt-2 text-xs text-text-secondary">Inclui quem já estava conectado. O histórico pode estar incompleto nessa etapa; não indica que uma cobrança foi enviada.</p>
+        </section>}
         {counts?.checkout_login != null && (
           <section aria-labelledby="checkout-login-title" className="mt-5 rounded-xl border border-border-light p-4 dark:border-border-dark">
             <h3 id="checkout-login-title" className="text-base font-bold text-foreground dark:text-white">Login no pagamento</h3>
@@ -140,6 +156,7 @@ export function PlanningFunnel() {
                 E-mail e senha {integer.format(counts.checkout_login_method)} · Cadastro {integer.format(counts.checkout_register_method)} · Google {integer.format(counts.checkout_google_method)}
               </p>
             )}
+            {counts.returning_payment_form > 0 && <p className="mt-2 text-xs text-text-secondary">{integer.format(counts.returning_payment_form)} tentativas chegaram à tela de pagamento já com uma conta conectada, sem passar pelo login nesta jornada.</p>}
           </section>
         )}
       </div>

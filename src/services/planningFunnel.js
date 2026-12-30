@@ -1,9 +1,15 @@
 import api from './api'
 import { trackGaEvent } from '../utils/googleAnalytics'
 import { readFunnelEntry, isQaSession } from '../utils/funnelAttribution'
+import { createPlanningFunnelRecorder } from '../utils/planningFunnelRecorder'
 
 const key = 'goofly:planning-funnel-attempt'
-let pendingStep = Promise.resolve()
+const record = createPlanningFunnelRecorder({
+  isQaSession,
+  send: event => api.post('/trips/funnel/events', event, { timeout: 8000, _skipAuthRetry: true })
+    .then(response => response.body?.data?.recorded),
+  trackEvent: event => trackGaEvent(`planning_${event.stage}`, event.origin ? { entry_source: event.origin } : {}),
+})
 
 export function getPlanningAttempt(origin) {
   let previous
@@ -24,22 +30,5 @@ export function clearPlanningAttempt(attempt) {
 }
 
 export function recordPlanningStep(event) {
-  pendingStep = pendingStep.catch(() => {}).then(() => sendPlanningStep(event))
-  return pendingStep
-}
-
-async function sendPlanningStep(event) {
-  for (let retry = 0; retry < 2; retry++) {
-    try {
-      const response = await api.post('/trips/funnel/events', event, { timeout: 8000, _skipAuthRetry: true })
-      if (response.body?.data?.recorded && !event.isTest && !isQaSession()) {
-        trackGaEvent(`planning_${event.stage}`, event.origin ? { entry_source: event.origin } : {})
-      }
-      return
-    } catch (error) {
-      const status = error.response?.status
-      if (retry || (status && status < 500 && status !== 429)) return
-      await new Promise(resolve => setTimeout(resolve, 350))
-    }
-  }
+  return record(event)
 }

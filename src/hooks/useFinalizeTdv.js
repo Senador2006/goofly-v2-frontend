@@ -14,8 +14,10 @@ import {
 } from '../utils/optimizerPollHelpers'
 import { useAuth } from '../context/AuthContext'
 import { trackGaEvent } from '../utils/googleAnalytics'
+import { recordPlanningStep } from '../services/planningFunnel'
 
 function finishFinalizeMeasurement(tripId, result, startedAt = readFinalizeTdvSession(tripId)?.startedAt) {
+  if (result === 'failed' || result === 'timed_out') void recordPlanningStep({ stage: 'generation_failed', tripId })
   clearFinalizeTdvSession(tripId)
   if (startedAt) trackGaEvent('itinerary_generation_duration', {
     duration_ms: Math.max(0, Date.now() - startedAt),
@@ -88,6 +90,7 @@ export function useFinalizeTdv({
   const handleFinalizeTdv = useCallback(async () => {
     if (!tripId || finalizeInFlightRef.current) return
     finalizeInFlightRef.current = true
+    void recordPlanningStep({ stage: 'generation_started', tripId })
     onBeforeFinalize?.()
     markFinalizeTdvSession(tripId)
     setFinalizingTdv(true)
