@@ -146,6 +146,3 @@ const itinerary = { activities:[{...place,title:place.name,day:1,startTime:'10:0
     }
   } finally { await browser.close(); await new Promise(resolve => server.httpServer.close(resolve)) }
 })().catch(error=>{console.error(error);process.exit(1)})
-
-
-
