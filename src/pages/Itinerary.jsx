@@ -131,6 +131,10 @@ export function Itinerary() {
   const hasVisiblePreview = !loading && !itineraryLoading && !itineraryError
     && !finalize.finalizingTdv && !reorganizingStay && !isOptimizerPending(itinerary)
     && !modes.isPlanning && !modes.tdvUiActive && modes.mode === MODE_ROTEIRO && Boolean(itinerary?.activities?.length)
+  const generationFailed = itinerary?.optimizer_meta?.status === 'failed'
+  useEffect(() => {
+    if (tripId && generationFailed) void recordPlanningStep({ stage: 'generation_failed', tripId })
+  }, [tripId, generationFailed])
   useEffect(() => {
     const recordVisible = () => {
       if (tripId && hasVisiblePreview && document.visibilityState === 'visible') void recordPlanningStep({ stage: 'preview', tripId })
