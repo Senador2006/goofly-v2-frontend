@@ -5,7 +5,7 @@ export function NewTripStepTabs({ step, unlockedStep, tryGoToStep, setStayNotice
     <>
       <div className="md:hidden mb-4 min-w-0">
         <h1 className="text-xl font-black tracking-tight">Nova Viagem</h1>
-        <p className="mt-1 text-sm text-text-secondary">Etapa {step} de 4</p>
+        <p className="mt-1 text-sm text-text-secondary">{step === 1 ? '1. Destino e datas' : step === 3 ? '2. Seus interesses' : 'Ajuste opcional'}</p>
         <div className="mt-2 grid grid-cols-2 gap-1.5" role="tablist" aria-label="Etapas do formulário">
           {STEPS.map((s) => {
             const reachable = s.id <= unlockedStep
@@ -32,14 +32,14 @@ export function NewTripStepTabs({ step, unlockedStep, tryGoToStep, setStayNotice
                         : 'bg-white text-text-secondary dark:bg-card-dark'
                   }`}
                 >
-                  {s.id}
+                  {s.id === 1 ? 1 : s.id === 3 ? 2 : '+'}
                 </span>
                 <span
                   className={`min-w-0 flex-1 text-[11px] font-semibold leading-none ${
                     isCurrent ? 'text-foreground dark:text-white' : 'text-text-secondary'
                   }`}
                 >
-                  {s.label}
+                  {s.label}{s.id === 2 || s.id === 4 ? ' (opcional)' : ''}
                 </span>
               </button>
             )
@@ -66,7 +66,7 @@ export function NewTripStepTabs({ step, unlockedStep, tryGoToStep, setStayNotice
                   : 'bg-surface-light dark:bg-surface-dark'
               } ${reachable ? '' : 'opacity-45 cursor-not-allowed'}`}
             >
-              {s.label}
+              {s.label}{s.id === 2 || s.id === 4 ? ' (opcional)' : ''}
             </button>
           )
         })}

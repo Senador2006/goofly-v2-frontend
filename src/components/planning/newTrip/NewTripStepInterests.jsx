@@ -12,6 +12,7 @@ export function NewTripStepInterests({ formData, errors, toggleMulti, updateFiel
   return (
     <div className="space-y-6">
       <h3 className="text-lg font-bold">Interesses e Preferências</h3>
+      <p className="text-sm text-text-secondary">Selecione o que combina com sua viagem. Você poderá escolher os lugares na próxima tela.</p>
       <div>
         <label className="block text-sm font-semibold mb-2">Interesses * (mín. 1)</label>
         <div
@@ -36,9 +37,11 @@ export function NewTripStepInterests({ formData, errors, toggleMulti, updateFiel
         </div>
         <FieldHint>{interestsError}</FieldHint>
       </div>
-      <div>
-        <label className="block text-sm font-semibold mb-2">Descrição da viagem (opcional)</label>
+      <details>
+        <summary className="cursor-pointer text-sm font-semibold">Descrever minha viagem (opcional)</summary>
+        <label htmlFor="trip-description" className="block text-sm font-semibold mt-3 mb-2">Descrição da viagem</label>
         <textarea
+          id="trip-description"
           value={formData.tripDescription}
           onChange={(e) => updateField('tripDescription', e.target.value.slice(0, 2000))}
           placeholder="Descreva como você imagina sua viagem ideal..."
@@ -47,7 +50,7 @@ export function NewTripStepInterests({ formData, errors, toggleMulti, updateFiel
           className={`${fieldInputClass} resize-none`}
         />
         <span className="text-xs text-text-secondary">{formData.tripDescription.length}/2000</span>
-      </div>
+      </details>
       <div>
         <label className="block text-sm font-semibold mb-2">Estilo do roteiro</label>
         <div className="newtrip-choice-chips flex flex-wrap gap-2">
