@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
+import { initGoogleAds } from '../../utils/googleAds'
 import {
   getGaMeasurementId,
   initGoogleAnalytics,
@@ -18,6 +19,7 @@ export function GoogleAnalyticsProvider({ children }) {
     /^\/(forgot-password|reset-password)(\/|$)/.test(location.pathname)
 
   useEffect(() => {
+    if (!excluded) initGoogleAds()
     const measurementId = getGaMeasurementId()
     if (!measurementId || excluded) return
     initGoogleAnalytics(measurementId)
